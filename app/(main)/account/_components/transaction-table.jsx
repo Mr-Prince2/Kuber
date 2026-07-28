@@ -49,7 +49,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { categoryColors } from "@/data/categories";
 import { bulkDeleteTransactions } from "@/actions/account";
 import useFetch from "@/hooks/use-fetch";
@@ -65,7 +65,7 @@ const RECURRING_INTERVALS = {
   YEARLY: "Yearly",
 };
 
-export function TransactionTable({ transactions }) {
+export function TransactionTable({ transactions, currency }) {
   const [selectedIds, setSelectedIds] = useState([]);
   const [sortConfig, setSortConfig] = useState({ field: "date", direction: "desc" });
   const [searchTerm, setSearchTerm] = useState("");
@@ -232,7 +232,7 @@ export function TransactionTable({ transactions }) {
                       </div>
                     </TableCell>
                     <TableCell className={cn("text-right font-mono font-bold", t.type === "EXPENSE" ? "text-rose-500" : "text-emerald-500")}>
-                      {t.type === "EXPENSE" ? "-" : "+"}${t.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                      {t.type === "EXPENSE" ? "-" : "+"}{formatCurrency(t.amount, currency)}
                     </TableCell>
                     <TableCell>
                       {t.isRecurring ? (

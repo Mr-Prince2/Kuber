@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 
 // Optimized Kuber Palette: Vibrant but dark-mode friendly
 const COLORS = [
@@ -33,7 +33,7 @@ const COLORS = [
   "#ec4899",
 ];
 
-export function DashboardOverview({ accounts, transactions }) {
+export function DashboardOverview({ accounts, transactions, currency }) {
   const [selectedAccountId, setSelectedAccountId] = useState(
     accounts.find((a) => a.isDefault)?.id || accounts[0]?.id
   );
@@ -129,7 +129,7 @@ export function DashboardOverview({ accounts, transactions }) {
                     "text-sm font-mono font-bold",
                     transaction.type === "EXPENSE" ? "text-rose-500" : "text-emerald-500"
                   )}>
-                    {transaction.type === "EXPENSE" ? "-" : "+"}${transaction.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    {transaction.type === "EXPENSE" ? "-" : "+"}{formatCurrency(transaction.amount, currency)}
                   </div>
                 </div>
               ))

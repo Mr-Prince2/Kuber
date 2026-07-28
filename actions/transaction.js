@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import aj from "@/lib/arcjet";
 import { request } from "@arcjet/next";
+import { transactionSchema } from "@/app/lib/schema";
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
@@ -17,6 +18,11 @@ const serializeAmount = (obj) => ({
 // Create Transaction
 export async function createTransaction(data) {
   try {
+    const validated = transactionSchema.safeParse(data);
+    if (!validated.success) {
+      throw new Error("Invalid transaction data");
+    }
+    
     const { userId } = await auth();
     if (!userId) throw new Error("Unauthorized");
 
@@ -123,6 +129,11 @@ export async function getTransaction(id) {
 
 export async function updateTransaction(id, data) {
   try {
+    const validated = transactionSchema.safeParse(data);
+    if (!validated.success) {
+      throw new Error("Invalid transaction data");
+    }
+
     const { userId } = await auth();
     if (!userId) throw new Error("Unauthorized");
 
@@ -230,7 +241,22 @@ export async function getUserTransactions(query = {}) {
 // Scan Receipt
 export async function scanReceipt(file) {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-3.1-flash-lite-preview" });
+    const model = genAI.getGenerativeModel({ 
+      model: "gemini-3.1-flash",
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: "OBJECT",
+          properties: {
+            amount: { type: "NUMBER" },
+            date: { type: "STRING" },
+            description: { type: "STRING" },
+            merchantName: { type: "STRING" },
+            category: { type: "STRING" }
+          }
+        }
+      }
+    });
 
     // Convert File to ArrayBuffer
     const arrayBuffer = await file.arrayBuffer();
@@ -269,10 +295,9 @@ export async function scanReceipt(file) {
 
     const response = await result.response;
     const text = response.text();
-    const cleanedText = text.replace(/```(?:json)?\n?/g, "").trim();
 
     try {
-      const data = JSON.parse(cleanedText);
+      const data = JSON.parse(text);
       return {
         amount: parseFloat(data.amount),
         date: new Date(data.date),

@@ -1,11 +1,17 @@
+"use client";
+
 import React from "react";
 import { Button } from "./ui/button";
 import { PenBox, LayoutDashboard } from "lucide-react";
 import Link from "next/link";
 import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
+import { ThemeToggle } from "./theme-toggle";
+import { CurrencySelector } from "./currency-selector";
+import { useTheme } from "next-themes";
 
 const Header = () => {
+  const { theme } = useTheme();
   return (
     <header className="fixed top-0 w-full border-b border-border/40 bg-background/60 backdrop-blur-md z-50 transition-all duration-300">
       <nav className="container mx-auto px-4 h-16 flex items-center justify-between">
@@ -49,10 +55,13 @@ const Header = () => {
               </SignInButton>
             </SignedOut>
 
+            <CurrencySelector />
+            <ThemeToggle />
+
             {/* Styled User Button to match theme */}
             <UserButton 
               appearance={{
-                baseTheme: dark,
+                baseTheme: theme === "dark" ? dark : undefined,
                 elements: {
                   avatarBox: "w-9 h-9 border border-primary/20 hover:scale-105 transition-transform",
                   userButtonPopoverCard: "border border-border/50 bg-card/90 backdrop-blur-xl shadow-2xl",

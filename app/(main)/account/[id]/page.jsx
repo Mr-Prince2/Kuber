@@ -1,16 +1,23 @@
 import { Suspense } from "react";
 import { getAccountWithTransactions } from "@/actions/account";
+import { getUserCurrency } from "@/actions/user";
 import { BarLoader } from "react-spinners";
 import { TransactionTable } from "../_components/transaction-table";
 import { notFound } from "next/navigation";
 import { AccountChart } from "../_components/account-chart";
+import { cn, formatCurrency } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Wallet, ArrowUpRight, TrendingUp } from "lucide-react";
 
 export default async function AccountPage({ params }) {
   const { id } = await params;
-  const accountData = await getAccountWithTransactions(id);
+  const [accountData, userCurrencyRes] = await Promise.all([
+    getAccountWithTransactions(id),
+    getUserCurrency(),
+  ]);
+
+  const currency = userCurrencyRes.currency;
 
   if (!accountData) {
     notFound();
@@ -44,11 +51,7 @@ export default async function AccountPage({ params }) {
         <div className="flex flex-col md:items-end gap-1 border-t md:border-t-0 pt-4 md:pt-0 border-border/50">
           <span className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Total Balance</span>
           <div className="text-4xl md:text-5xl font-mono font-bold text-primary flex items-start gap-1">
-            <span className="text-2xl mt-1 opacity-70">$</span>
-            {parseFloat(account.balance).toLocaleString(undefined, {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}
+            {formatCurrency(parseFloat(account.balance), currency)}
           </div>
           <div className="flex items-center gap-2 text-sm bg-emerald-500/10 text-emerald-500 px-3 py-1 rounded-full w-fit">
             <ArrowUpRight className="w-3 h-3" />
@@ -69,7 +72,7 @@ export default async function AccountPage({ params }) {
                 </div>
               }
             >
-              <AccountChart transactions={transactions} />
+              <AccountChart transactions={transactions} currency={currency} />
             </Suspense>
           </CardContent>
         </Card>
@@ -84,7 +87,7 @@ export default async function AccountPage({ params }) {
           <Suspense
             fallback={<BarLoader className="w-full" color="hsl(var(--primary))" />}
           >
-            <TransactionTable transactions={transactions} />
+            <TransactionTable transactions={transactions} currency={currency} />
           </Suspense>
         </Card>
       </section>

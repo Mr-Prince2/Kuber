@@ -14,9 +14,9 @@ import {
 import Link from "next/link";
 import { updateDefaultAccount } from "@/actions/account";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 
-export function AccountCard({ account }) {
+export function AccountCard({ account, currency }) {
   const { name, type, balance, id, isDefault } = account;
 
   const {
@@ -90,11 +90,8 @@ export function AccountCard({ account }) {
 
         <CardContent className="pb-6">
           <div className="flex items-baseline gap-1">
-            <span className="text-sm font-medium text-muted-foreground">$</span>
             <span className="text-3xl font-bold tracking-tight">
-              {parseFloat(balance).toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-              })}
+              {formatCurrency(parseFloat(balance), currency)}
             </span>
           </div>
           <p className="text-xs font-medium text-muted-foreground mt-1 flex items-center gap-1">
