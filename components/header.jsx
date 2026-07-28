@@ -7,6 +7,7 @@ import Link from "next/link";
 import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
 import { ThemeToggle } from "./theme-toggle";
+import { CurrencySelector } from "./currency-selector";
 import { useTheme } from "next-themes";
 
 const Header = () => {
@@ -54,6 +55,7 @@ const Header = () => {
               </SignInButton>
             </SignedOut>
 
+            <CurrencySelector />
             <ThemeToggle />
 
             {/* Styled User Button to match theme */}

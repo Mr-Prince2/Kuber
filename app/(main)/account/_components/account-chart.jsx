@@ -22,7 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 
 const DATE_RANGES = {
   "7D": { label: "Last 7 Days", days: 7 },
@@ -32,7 +32,7 @@ const DATE_RANGES = {
   ALL: { label: "All Time", days: null },
 };
 
-export function AccountChart({ transactions }) {
+export function AccountChart({ transactions, currency }) {
   const [dateRange, setDateRange] = useState("1M");
 
   const filteredData = useMemo(() => {
@@ -106,7 +106,7 @@ export function AccountChart({ transactions }) {
               <span className="text-[10px] font-bold uppercase tracking-widest">Total Income</span>
             </div>
             <p className="text-2xl font-mono font-bold text-emerald-500">
-              ${totals.income.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              {formatCurrency(totals.income, currency)}
             </p>
           </div>
 
@@ -116,7 +116,7 @@ export function AccountChart({ transactions }) {
               <span className="text-[10px] font-bold uppercase tracking-widest">Total Expenses</span>
             </div>
             <p className="text-2xl font-mono font-bold text-rose-500">
-              ${totals.expense.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              {formatCurrency(totals.expense, currency)}
             </p>
           </div>
 
@@ -132,7 +132,7 @@ export function AccountChart({ transactions }) {
               "text-2xl font-mono font-bold",
               netValue >= 0 ? "text-primary" : "text-foreground"
             )}>
-              {netValue >= 0 ? "+" : ""}${netValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              {netValue >= 0 ? "+" : ""}{formatCurrency(netValue, currency)}
             </p>
           </div>
         </div>
@@ -170,7 +170,7 @@ export function AccountChart({ transactions }) {
                 fontWeight={500}
                 tickLine={false}
                 axisLine={false}
-                tickFormatter={(value) => `$${value}`}
+                tickFormatter={(value) => formatCurrency(value, currency)}
                 tick={{ fill: 'hsl(var(--muted-foreground))' }}
               />
               <Tooltip
@@ -182,7 +182,7 @@ export function AccountChart({ transactions }) {
                   fontSize: "12px",
                   boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)"
                 }}
-                formatter={(value) => [`$${value.toLocaleString()}`, undefined]}
+                formatter={(value) => [formatCurrency(value, currency), undefined]}
               />
               <Legend verticalAlign="top" align="right" height={36} iconType="circle" />
               <Bar

@@ -2,10 +2,15 @@ import { getUserAccounts } from "@/actions/dashboard";
 import { defaultCategories } from "@/data/categories";
 import { AddTransactionForm } from "../_components/transaction-form";
 import { getTransaction } from "@/actions/transaction";
- 
+import { getUserCurrency } from "@/actions/user";
+
 export default async function AddTransactionPage({ searchParams }) {
   const { edit: editId } = await searchParams; // ✅ await before accessing
-  const accounts = await getUserAccounts();
+  const [accounts, userCurrencyRes] = await Promise.all([
+    getUserAccounts(),
+    getUserCurrency(),
+  ]);
+  const currency = userCurrencyRes.currency;
  
   let initialData = null;
   if (editId) {
@@ -23,6 +28,7 @@ export default async function AddTransactionPage({ searchParams }) {
         categories={defaultCategories}
         editMode={!!editId}
         initialData={initialData}
+        currency={currency}
       />
     </div>
   );

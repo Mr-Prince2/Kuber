@@ -16,9 +16,9 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { updateBudget } from "@/actions/budget";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 
-export function BudgetProgress({ initialBudget, currentExpenses }) {
+export function BudgetProgress({ initialBudget, currentExpenses, currency }) {
   const [isEditing, setIsEditing] = useState(false);
   const [newBudget, setNewBudget] = useState(
     initialBudget?.amount?.toString() || ""
@@ -112,7 +112,7 @@ export function BudgetProgress({ initialBudget, currentExpenses }) {
             ) : (
               <div className="flex items-center gap-3">
                 <h3 className="text-2xl font-bold tracking-tight">
-                  {initialBudget ? `$${initialBudget.amount.toLocaleString()}` : "Not Set"}
+                  {initialBudget ? formatCurrency(initialBudget.amount, currency) : "Not Set"}
                 </h3>
                 <Button
                   variant="outline"
@@ -150,7 +150,7 @@ export function BudgetProgress({ initialBudget, currentExpenses }) {
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-1 text-sm text-muted-foreground">
                 <TrendingUp className="w-3 h-3" />
-                <span>${currentExpenses.toFixed(2)} spent</span>
+                <span>{formatCurrency(currentExpenses, currency)} spent</span>
               </div>
               <p className={cn(
                 "text-sm font-mono font-bold",

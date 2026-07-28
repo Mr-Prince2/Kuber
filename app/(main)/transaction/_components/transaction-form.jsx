@@ -30,12 +30,14 @@ import { cn } from "@/lib/utils";
 import { createTransaction, updateTransaction } from "@/actions/transaction";
 import { transactionSchema } from "@/app/lib/schema";
 import { ReceiptScanner } from "./recipt-scanner";
+import { formatCurrency } from "@/lib/utils";
 
 export function AddTransactionForm({
   accounts,
   categories,
   editMode = false,
   initialData = null,
+  currency = "USD",
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -180,7 +182,7 @@ export function AddTransactionForm({
             <SelectContent>
               {accounts.map((account) => (
                 <SelectItem key={account.id} value={account.id}>
-                  {account.name} (${parseFloat(account.balance).toFixed(2)})
+                  {account.name} ({formatCurrency(parseFloat(account.balance), currency)})
                 </SelectItem>
               ))}
               <CreateAccountDrawer>
