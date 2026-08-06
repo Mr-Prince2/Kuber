@@ -1,138 +1,121 @@
 # 🪙 Kuber — AI-Powered Personal Finance Platform
-Kuber is a full-stack, enterprise-grade AI Finance Platform designed to help users track, analyze, and optimize their financial health in real time. Featuring glassmorphism design elements, zero-asset text animations, an AI-powered receipt scanner, robust rate-limiting security shields, and complex background automation loops, Kuber transforms standard expense tracking into an intelligent personal asset management experience.
+
+Kuber is a full-stack, enterprise-grade AI Finance Platform designed to help users track, analyze, and optimize their financial health in real time. Featuring glassmorphism design elements, multi-currency support, dynamic dark mode, an AI-powered receipt scanner, robust rate-limiting security shields, and background automation loops, Kuber transforms standard expense tracking into an intelligent personal asset management experience.
+
+---
 
 ## 🚀 Key Features
-##  🖥️ Premium UI/UX & High Performance
-### Modern Dark Theme:
-A premium, low-contrast dark interface optimized for data-dense charting layouts using Tailwind CSS.
 
-### Typographic Animations: 
-Zero-asset custom CSS text effects (animate-logo-fade) inside a clean glassmorphic header, eliminating image caching locks and enhancing First Contentful Paint (FCP).
+### 🖥️ Premium UI/UX & High Performance
+- **Modern Dark/Light Theme**: A premium, high-fidelity UI with dark mode support using Tailwind CSS and `next-themes`.
+- **Dynamic Multi-Currency Selector**: Seamlessly switch between major global currencies (`USD`, `EUR`, `GBP`, `INR`, `JPY`, `CAD`, `AUD`) with instant real-time UI formatting across all dashboards, transactions, and account balances.
+- **Typographic Animations**: Zero-asset custom CSS text effects (`animate-logo-fade`) inside a clean glassmorphic header, eliminating image caching locks and enhancing First Contentful Paint (FCP).
+- **Responsive Layout Grid**: A fluid layout grid wrapper using Tailwind breakpoints designed to transition smoothly from mobile devices to wide desktop displays.
+- **Optimistic & Fast Mutations**: Instant visual state updates via React 19 server actions, optimized Zod validation schemas, and database query optimizations.
 
-### Responsive Layout Grid:
-A fluid layout grid wrapper using Tailwind breakpoints designed to effortlessly transition from mobile matrix scales to wide tablet/desktop monitors.
+### 🤖 Intelligent AI Integrations (Google Gemini AI)
+- **Smart Receipt Scanner**: Upload receipt images directly to have Google Gemini parse line items, suggest semantic categories, structure timestamps, and calculate totals automatically.
+- **Monthly Financial Insights**: Automated background evaluation pipelines that analyze spending patterns and generate actionable financial guidance.
 
-### Optimistic UI Updates:
-Instant visual state updates via React 19's useOptimistic hook, keeping operations fast by bypassing server action roundtrips.
+### 🛡️ Enterprise-Grade Security & Stability
+- **Authentication & Authorization**: Complete user authentication powered by Clerk Auth.
+- **Transactional Rate Limiting & Bot Defense**: Advanced token-bucket controllers and bot detection layers powered by Arcjet, keeping API networks safe from automated attacks.
 
-## 🤖 Intelligent AI Integrations (Google Gemini AI)
-Smart Receipt Scanner: Upload receipt images directly to have the platform parse line items, suggest semantic category associations, structure timestamps, and calculate totals instantly.
+### ⚙️ Background Event Architectures (Inngest)
+- **Automated Cron Scheduling**: Scheduled background operations monitoring operational metrics, managing budgets, and distributing monthly email digests natively via Resend.
+- **Throttled Event Loops**: Sophisticated event batching controls restricting execution queues to keep multi-user processes stable.
 
-### Monthly Financial Insights: 
-Automated first-of-the-month background evaluation pipelines that read user patterns and write targeted, actionable financial guidance.
-
-## 🛡️ Enterprise-Grade Security (Arcjet)
-### Transactional Rate Limiting:
-Advanced token-bucket controllers managing mutations across API networks to protect the server from automated high-frequency script attacks.
-
-### Automated Bot Shield:
-Core traffic filtering layers safeguarding platform pathways from malicious automated agents while safely allowing standard search engine and web crawlers.
-
-## ⚙️ Background Event Architectures (Inngest)
-### Automated Cron Scheduling:
-Scheduled background operations checking operational metrics, managing budgets, and distributing monthly email digests natively.
-
-### Throttled Event Loops:
-Sophisticated event batching controls restricting execution queues to 10 instances per minute per user to keep multi-user processes stable.
+---
 
 ## 🛠️ Core Tech Stack
-### Frontend Framework:
-Next.js (App Router, Turbopack Compilation Engine)
 
-### UI Foundation:
-React 19, Tailwind CSS, Shadcn UI Components, Lucide Icons, React Spinners
+| Layer | Technology |
+|---|---|
+| **Framework** | Next.js 16 (App Router, Turbopack) |
+| **UI Components** | React 19, Tailwind CSS, Shadcn UI, Lucide Icons, Framer Motion / React Spinners |
+| **Authentication** | Clerk Auth Engine (Configured for Next.js App Router) |
+| **Database & ORM** | Supabase (PostgreSQL), Prisma ORM |
+| **AI Processing** | Google Generative AI (Gemini 3.1 Flash / 1.5 Flash Models) |
+| **Security & Middleware** | Arcjet Security Shield (Rate Limiting, Bot Detection) |
+| **Event Pipelines** | Inngest Event Engine |
+| **Email Service** | Resend API + React Email |
+| **Data Visualization** | Recharts (Responsive Vector Area & Bar Graphs) |
 
-### Authentication & Profiles:
-Clerk Auth Engine (Optimized with Custom Dark Theme Elements)
+---
 
-### Database & Layer Management:
-Supabase (PostgreSQL), Prisma ORM (Relational Data Pipelines)
+## ⚙️ Local Installation & Setup
 
-### AI Processing Engine:
-Google Generative AI (Gemini 1.5 Flash Model Core)
+Ensure your machine has Node.js (v18+) installed, then follow these setup steps:
 
-### Application Security:
-Arcjet Security Integration Shield
-
-### Event & Task Infrastructure:
-Inngest Event Pipeline Framework
-
-### Email Layer Templates:
-Resend API Core paired with React Email Components
-
-### Data Visualization:
-Recharts (Responsive Vector Area/Bar Graphs)
-
-## ⚙️ Local Installation & Development
-To spin up Kuber locally, ensure your machine has Node.js installed, then follow this step-by-step setup script:
-
-### 1. Clone & Configuration
-Clone the repository path and initialize your configuration layer:
-
-```Bash
-git clone https://github.com/Mr-Prince2/ai_finance_platform.git
-cd ai_finance_platform
-Create an .env or .env.local file in your root folder and supply your infrastructure tokens:
+### 1. Clone the Repository & Configure Environment
+```bash
+git clone https://github.com/Mr-Prince2/Kuber.git
+cd Kuber
 ```
-```
-Code snippet
-# Clerk Security Environment
+
+Create a `.env` file in the root directory and supply your environment credentials:
+
+```env
+# Supabase PostgreSQL Connection
+DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@db.YOUR_PROJECT.supabase.co:5432/postgres?sslmode=require"
+DIRECT_URL="postgresql://postgres:YOUR_PASSWORD@db.YOUR_PROJECT.supabase.co:5432/postgres?sslmode=require"
+
+# Clerk Authentication Settings
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
 CLERK_SECRET_KEY=sk_test_...
+NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
+NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
+NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL=/dashboard
+NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL=/dashboard
+NEXT_PUBLIC_CLERK_SIGN_IN_FORCE_REDIRECT_URL=/dashboard
+NEXT_PUBLIC_CLERK_SIGN_UP_FORCE_REDIRECT_URL=/dashboard
 
-# Database Direct and Pooling Vectors
-DATABASE_URL="postgresql://..."
-DIRECT_URL="postgresql://..."
-
-# Third Party AI Providers & Middleware Services
+# Third Party API Services
 GEMINI_API_KEY=AIzaSy...
 ARCJET_KEY=ajkey_...
 RESEND_API_KEY=re_...
+INNGEST_DEV=1
 ```
 
-### 2. Install Core Dependencies
-Install the explicit dependency packages matching your platform's React 19 and Next.js layers:
-
-```Bash
+### 2. Install Dependencies
+```bash
 npm install --legacy-peer-deps
 ```
 
-# 3. Sync Your Database Schemas
-Push your local structural configurations straight to your relational database instances via Prisma:
-
-```Bash
-npx prisma migrate dev --name init
+### 3. Sync Database Schemas & Generate Prisma Client
+```bash
+npx prisma generate
+npx prisma db push
 ```
 
-### 4. Run the Dev Server
-Launch your local Next.js environment running with native Turbopack compilation:
-
-```Bash
+### 4. Start Development Server
+```bash
 npm run dev
 ```
-Your user dashboard will load live at http://localhost:3000.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### 5. Launch the Local Background Inngest Engine
-Open a separate terminal window to host your background event-driven micro-services locally:
-
-```Bash
+### 5. (Optional) Run Local Inngest Engine
+In a separate terminal, launch the local Inngest dev server:
+```bash
 npx inngest-cli@latest dev -u http://localhost:3000/api/inngest
 ```
-
-Access the background execution metrics and manual task invocation board at http://localhost:8288.
-
-## 📦 Deployment
-This project is fully optimized for single-click deployments on Vercel:
-
-Link your GitHub repository to your Vercel Dashboard.
-
-In the Build and Output Settings, append your legacy resolution installer rules into the install command field override:
-
-```Bash
-npm install --legacy-peer-deps
-```
-Set your custom project environment variables within Vercel's securely managed fields.
-
-Add the official Inngest Integration extension through your Vercel Project Integration settings to allow sync engines to complete automatically.
+Access the Inngest execution dashboard at [http://localhost:8288](http://localhost:8288).
 
 ---
+
+## 📦 Deployment
+
+This project is fully optimized for single-click deployment on **Vercel**:
+
+1. Link your GitHub repository (`Mr-Prince2/Kuber`) to your Vercel Dashboard.
+2. In **Build & Development Settings**, set the Install Command override to:
+   ```bash
+   npm install --legacy-peer-deps
+   ```
+3. Add all environment variables in Vercel's **Environment Variables** settings.
+4. Deploy!
+
+---
+
+## 📄 License
+Licensed under the [MIT License](LICENSE).
