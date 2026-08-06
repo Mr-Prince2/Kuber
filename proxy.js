@@ -8,6 +8,8 @@ const isProtectedRoute = createRouteMatcher([
   "/transaction(.*)",
 ]);
 
+const isProd = process.env.NODE_ENV === "production";
+
 // Create Arcjet middleware
 const aj = arcjet({
   key: process.env.ARCJET_KEY,
@@ -15,10 +17,10 @@ const aj = arcjet({
   rules: [
     // Shield protection for content and security
     shield({
-      mode: "LIVE",
+      mode: isProd ? "LIVE" : "DRY_RUN",
     }),
     detectBot({
-      mode: "LIVE", // will block requests. Use "DRY_RUN" to log only
+      mode: isProd ? "LIVE" : "DRY_RUN", // will block requests in prod
       allow: [
         "CATEGORY:SEARCH_ENGINE", // Google, Bing, etc
         "GO_HTTP", // For Inngest
