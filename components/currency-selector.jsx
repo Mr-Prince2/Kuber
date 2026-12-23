@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   Select,
   SelectContent,
@@ -27,7 +28,9 @@ export function CurrencySelector() {
   const [currency, setCurrency] = useState("USD");
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const { isSignedIn } = useAuth();
+  const router = useRouter();
 
   useEffect(() => {
     if (isSignedIn) {
@@ -42,18 +45,18 @@ export function CurrencySelector() {
   }, [isSignedIn]);
 
   const handleCurrencyChange = async (newCurrency) => {
+    const previousCurrency = currency;
     setCurrency(newCurrency);
     setIsUpdating(true);
     try {
       await updateUserCurrency(newCurrency);
       toast.success(`Currency updated to ${newCurrency}`);
-      // Refresh the page to reflect new currency across server components
-      window.location.reload();
+      startTransition(() => {
+        router.refresh();
+      });
     } catch (error) {
       toast.error("Failed to update currency");
-      // Revert on failure
-      const res = await getUserCurrency();
-      if (res.success) setCurrency(res.currency);
+      setCurrency(previousCurrency);
     } finally {
       setIsUpdating(false);
     }
@@ -61,10 +64,19 @@ export function CurrencySelector() {
 
   if (!isSignedIn || isLoading) return null;
 
+  const busy = isUpdating || isPending;
+
   return (
-    <Select value={currency} onValueChange={handleCurrencyChange} disabled={isUpdating}>
-      <SelectTrigger className="w-[100px] h-9 border-primary/20 bg-background/50 backdrop-blur-md">
-        {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <SelectValue placeholder="Currency" />}
+    <Select value={currency} onValueChange={handleCurrencyChange} disabled={busy}>
+      <SelectTrigger
+        aria-label="Select display currency"
+        className="w-[100px] h-9 border-primary/20 bg-background/50 backdrop-blur-md"
+      >
+        {busy ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <SelectValue placeholder="Currency" />
+        )}
       </SelectTrigger>
       <SelectContent>
         {CURRENCIES.map((c) => (

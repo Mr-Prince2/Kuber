@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   PieChart,
   Pie,
@@ -33,40 +33,53 @@ const COLORS = [
   "#ec4899",
 ];
 
-export function DashboardOverview({ accounts, transactions, currency }) {
+export function DashboardOverview({ accounts = [], transactions = [], currency }) {
   const [selectedAccountId, setSelectedAccountId] = useState(
-    accounts.find((a) => a.isDefault)?.id || accounts[0]?.id
+    accounts?.find((a) => a.isDefault)?.id || accounts?.[0]?.id
   );
 
-  const accountTransactions = transactions.filter(
-    (t) => t.accountId === selectedAccountId
+  const accountTransactions = useMemo(
+    () => transactions.filter((t) => t.accountId === selectedAccountId),
+    [transactions, selectedAccountId]
   );
 
-  const recentTransactions = accountTransactions
-    .sort((a, b) => new Date(b.date) - new Date(a.date))
-    .slice(0, 5);
+  const recentTransactions = useMemo(
+    () =>
+      [...accountTransactions]
+        .sort((a, b) => new Date(b.date) - new Date(a.date))
+        .slice(0, 5),
+    [accountTransactions]
+  );
 
-  const currentDate = new Date();
-  const currentMonthExpenses = accountTransactions.filter((t) => {
-    const transactionDate = new Date(t.date);
-    return (
-      t.type === "EXPENSE" &&
-      transactionDate.getMonth() === currentDate.getMonth() &&
-      transactionDate.getFullYear() === currentDate.getFullYear()
-    );
-  });
+  const pieChartData = useMemo(() => {
+    const currentDate = new Date();
+    const currentMonthExpenses = accountTransactions.filter((t) => {
+      const transactionDate = new Date(t.date);
+      return (
+        t.type === "EXPENSE" &&
+        transactionDate.getMonth() === currentDate.getMonth() &&
+        transactionDate.getFullYear() === currentDate.getFullYear()
+      );
+    });
 
-  const expensesByCategory = currentMonthExpenses.reduce((acc, transaction) => {
-    const category = transaction.category;
-    acc[category] = (acc[category] || 0) + transaction.amount;
-    return acc;
-  }, {});
+    const expensesByCategory = currentMonthExpenses.reduce((acc, transaction) => {
+      const category = transaction.category;
+      acc[category] = (acc[category] || 0) + transaction.amount;
+      return acc;
+    }, {});
 
-  const pieChartData = Object.entries(expensesByCategory).map(
-    ([category, amount]) => ({
+    return Object.entries(expensesByCategory).map(([category, amount]) => ({
       name: category,
       value: amount,
-    })
+    }));
+  }, [accountTransactions]);
+
+  const breakdownSummary = useMemo(
+    () =>
+      pieChartData
+        .map((item) => `${item.name}: ${formatCurrency(item.value, currency)}`)
+        .join(", "),
+    [pieChartData, currency]
   );
 
   return (
@@ -76,28 +89,33 @@ export function DashboardOverview({ accounts, transactions, currency }) {
         <CardHeader className="flex flex-row items-center justify-between pb-6">
           <div className="flex items-center gap-2">
             <div className="p-2 bg-primary/10 rounded-lg">
-              <History className="w-4 h-4 text-primary" />
+              <History className="w-4 h-4 text-primary" aria-hidden="true" />
             </div>
             <CardTitle className="text-lg font-bold">Recent Activity</CardTitle>
           </div>
-          <Select value={selectedAccountId} onValueChange={setSelectedAccountId}>
-            <SelectTrigger className="w-[160px] bg-background/50 border-border/50">
-              <SelectValue placeholder="Account" />
-            </SelectTrigger>
-            <SelectContent>
-              {accounts.map((account) => (
-                <SelectItem key={account.id} value={account.id} className="capitalize">
-                  {account.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {accounts.length > 0 && (
+            <Select value={selectedAccountId} onValueChange={setSelectedAccountId}>
+              <SelectTrigger
+                aria-label="Select account for recent activity"
+                className="w-[160px] bg-background/50 border-border/50"
+              >
+                <SelectValue placeholder="Account" />
+              </SelectTrigger>
+              <SelectContent>
+                {accounts.map((account) => (
+                  <SelectItem key={account.id} value={account.id} className="capitalize">
+                    {account.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </CardHeader>
         <CardContent>
           <div className="space-y-1">
             {recentTransactions.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
-                <Wallet className="w-12 h-12 text-muted-foreground/20 mb-4" />
+                <Wallet className="w-12 h-12 text-muted-foreground/20 mb-4" aria-hidden="true" />
                 <p className="text-muted-foreground text-sm font-medium">No transactions found</p>
               </div>
             ) : (
@@ -114,7 +132,11 @@ export function DashboardOverview({ accounts, transactions, currency }) {
                       "p-2 rounded-lg transition-transform group-hover:scale-110",
                       transaction.type === "EXPENSE" ? "bg-rose-500/10 text-rose-500" : "bg-emerald-500/10 text-emerald-500"
                     )}>
-                      {transaction.type === "EXPENSE" ? <ArrowDownRight className="w-4 h-4" /> : <ArrowUpRight className="w-4 h-4" />}
+                      {transaction.type === "EXPENSE" ? (
+                        <ArrowDownRight className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                      )}
                     </div>
                     <div className="space-y-0.5">
                       <p className="text-sm font-semibold capitalize group-hover:text-primary transition-colors">
@@ -129,6 +151,9 @@ export function DashboardOverview({ accounts, transactions, currency }) {
                     "text-sm font-mono font-bold",
                     transaction.type === "EXPENSE" ? "text-rose-500" : "text-emerald-500"
                   )}>
+                    <span className="sr-only">
+                      {transaction.type === "EXPENSE" ? "Expense: " : "Income: "}
+                    </span>
                     {transaction.type === "EXPENSE" ? "-" : "+"}{formatCurrency(transaction.amount, currency)}
                   </div>
                 </div>
@@ -142,25 +167,31 @@ export function DashboardOverview({ accounts, transactions, currency }) {
       <Card className="border-border/50 bg-card/40 backdrop-blur-sm shadow-xl overflow-hidden">
         <CardHeader className="flex flex-row items-center gap-2 pb-2">
           <div className="p-2 bg-primary/10 rounded-lg">
-            <PieIcon className="w-4 h-4 text-primary" />
+            <PieIcon className="w-4 h-4 text-primary" aria-hidden="true" />
           </div>
           <CardTitle className="text-lg font-bold">Monthly Breakdown</CardTitle>
         </CardHeader>
         <CardContent>
           {pieChartData.length === 0 ? (
             <div className="h-[300px] flex flex-col items-center justify-center text-center">
-               <div className="w-32 h-32 rounded-full border-4 border-dashed border-border/30 mb-4" />
-               <p className="text-muted-foreground text-sm font-medium">No expenses tracked this month</p>
+              <div
+                aria-hidden="true"
+                className="w-32 h-32 rounded-full border-4 border-dashed border-border/30 mb-4"
+              />
+              <p className="text-muted-foreground text-sm font-medium">No expenses tracked this month</p>
             </div>
           ) : (
             <div className="h-[320px] w-full mt-4">
+              <p className="sr-only">
+                Monthly expenses by category: {breakdownSummary}
+              </p>
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={pieChartData}
                     cx="50%"
                     cy="50%"
-                    innerRadius={70} // Makes it a Donut chart
+                    innerRadius={70}
                     outerRadius={100}
                     paddingAngle={5}
                     dataKey="value"
@@ -175,6 +206,7 @@ export function DashboardOverview({ accounts, transactions, currency }) {
                     ))}
                   </Pie>
                   <Tooltip
+                    formatter={(value) => formatCurrency(value, currency)}
                     contentStyle={{
                       backgroundColor: "hsl(var(--card))",
                       border: "1px solid hsl(var(--border))",
@@ -183,8 +215,8 @@ export function DashboardOverview({ accounts, transactions, currency }) {
                     }}
                     itemStyle={{ color: "hsl(var(--foreground))", fontSize: "12px", fontWeight: "bold" }}
                   />
-                  <Legend 
-                    verticalAlign="bottom" 
+                  <Legend
+                    verticalAlign="bottom"
                     align="center"
                     iconType="circle"
                     formatter={(value) => <span className="text-xs font-medium text-muted-foreground uppercase">{value}</span>}

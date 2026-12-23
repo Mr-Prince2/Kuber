@@ -6,6 +6,8 @@ import { request } from "@arcjet/next";
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 
+import { getCurrentDbUser } from "@/lib/checkUser";
+
 const serializeTransaction = (obj) => {
   const serialized = { ...obj };
   if (obj.balance) {
@@ -18,14 +20,10 @@ const serializeTransaction = (obj) => {
 };
 
 export async function getUserAccounts() {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
-
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
-  });
-
+  const user = await getCurrentDbUser();
   if (!user) {
+    const { userId } = await auth();
+    if (!userId) throw new Error("Unauthorized");
     throw new Error("User not found");
   }
 
@@ -48,6 +46,7 @@ export async function getUserAccounts() {
     return serializedAccounts;
   } catch (error) {
     console.error(error.message);
+    return [];
   }
 }
 
@@ -125,14 +124,10 @@ export async function createAccount(data) {
 }
 
 export async function getDashboardData() {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
-
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
-  });
-
+  const user = await getCurrentDbUser();
   if (!user) {
+    const { userId } = await auth();
+    if (!userId) throw new Error("Unauthorized");
     throw new Error("User not found");
   }
 

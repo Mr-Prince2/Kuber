@@ -2,18 +2,12 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/lib/prisma";
+import { getCurrentDbUser } from "@/lib/checkUser";
 import { revalidatePath } from "next/cache";
 
 export async function getUserCurrency() {
   try {
-    const { userId } = await auth();
-    if (!userId) return { success: true, currency: "USD" }; // Default fallback
-
-    const user = await db.user.findUnique({
-      where: { clerkUserId: userId },
-      select: { currency: true },
-    });
-
+    const user = await getCurrentDbUser();
     return { success: true, currency: user?.currency || "USD" };
   } catch (error) {
     console.error("Error fetching user currency:", error);

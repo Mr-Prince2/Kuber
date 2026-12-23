@@ -10,7 +10,6 @@ import {
   Tooltip,
   Legend,
   ResponsiveContainer,
-  Cell,
 } from "recharts";
 import { format, subDays, startOfDay, endOfDay } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,21 +46,25 @@ export function AccountChart({ transactions, currency }) {
     );
 
     const grouped = filtered.reduce((acc, transaction) => {
-      const date = format(new Date(transaction.date), "MMM dd");
-      if (!acc[date]) {
-        acc[date] = { date, income: 0, expense: 0 };
+      const dateObj = new Date(transaction.date);
+      const dayKey = format(dateObj, "yyyy-MM-dd");
+      if (!acc[dayKey]) {
+        acc[dayKey] = {
+          date: format(dateObj, "MMM dd"),
+          sortKey: startOfDay(dateObj).getTime(),
+          income: 0,
+          expense: 0,
+        };
       }
       if (transaction.type === "INCOME") {
-        acc[date].income += transaction.amount;
+        acc[dayKey].income += transaction.amount;
       } else {
-        acc[date].expense += transaction.amount;
+        acc[dayKey].expense += transaction.amount;
       }
       return acc;
     }, {});
 
-    return Object.values(grouped).sort(
-      (a, b) => new Date(a.date) - new Date(b.date)
-    );
+    return Object.values(grouped).sort((a, b) => a.sortKey - b.sortKey);
   }, [transactions, dateRange]);
 
   const totals = useMemo(() => {
@@ -84,7 +87,10 @@ export function AccountChart({ transactions, currency }) {
           <p className="text-sm text-muted-foreground">Detailed overview of your cash flow</p>
         </div>
         <Select defaultValue={dateRange} onValueChange={setDateRange}>
-          <SelectTrigger className="w-[160px] bg-background/50 border-border/50 rounded-xl">
+          <SelectTrigger
+            aria-label="Select chart date range"
+            className="w-[160px] bg-background/50 border-border/50 rounded-xl"
+          >
             <SelectValue placeholder="Range" />
           </SelectTrigger>
           <SelectContent className="rounded-xl border-border/50">
@@ -102,7 +108,7 @@ export function AccountChart({ transactions, currency }) {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
           <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/10 transition-all hover:bg-emerald-500/10">
             <div className="flex items-center gap-2 text-emerald-500 mb-1">
-              <TrendingUp className="w-4 h-4" />
+              <TrendingUp className="w-4 h-4" aria-hidden="true" />
               <span className="text-[10px] font-bold uppercase tracking-widest">Total Income</span>
             </div>
             <p className="text-2xl font-mono font-bold text-emerald-500">
@@ -112,7 +118,7 @@ export function AccountChart({ transactions, currency }) {
 
           <div className="p-4 rounded-2xl bg-rose-500/5 border border-rose-500/10 transition-all hover:bg-rose-500/10">
             <div className="flex items-center gap-2 text-rose-500 mb-1">
-              <TrendingDown className="w-4 h-4" />
+              <TrendingDown className="w-4 h-4" aria-hidden="true" />
               <span className="text-[10px] font-bold uppercase tracking-widest">Total Expenses</span>
             </div>
             <p className="text-2xl font-mono font-bold text-rose-500">
@@ -125,7 +131,7 @@ export function AccountChart({ transactions, currency }) {
             netValue >= 0 ? "bg-primary/5 border-primary/10 hover:bg-primary/10" : "bg-muted/30 border-border/50"
           )}>
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <Minus className="w-4 h-4" />
+              <Minus className="w-4 h-4" aria-hidden="true" />
               <span className="text-[10px] font-bold uppercase tracking-widest">Net Flow</span>
             </div>
             <p className={cn(
@@ -139,6 +145,12 @@ export function AccountChart({ transactions, currency }) {
 
         {/* Improved Chart Visualization */}
         <div className="h-[350px] w-full mt-4">
+          <p className="sr-only">
+            Cash flow summary for {DATE_RANGES[dateRange].label}: Income{" "}
+            {formatCurrency(totals.income, currency)}, Expenses{" "}
+            {formatCurrency(totals.expense, currency)}, Net flow{" "}
+            {formatCurrency(netValue, currency)}.
+          </p>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={filteredData}

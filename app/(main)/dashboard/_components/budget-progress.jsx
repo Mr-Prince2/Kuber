@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -56,6 +55,15 @@ export function BudgetProgress({ initialBudget, currentExpenses, currency }) {
     setIsEditing(false);
   };
 
+  const handleKeyDown = (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      handleUpdateBudget();
+    } else if (event.key === "Escape") {
+      handleCancel();
+    }
+  };
+
   useEffect(() => {
     if (updatedBudget?.success) {
       setIsEditing(false);
@@ -70,12 +78,17 @@ export function BudgetProgress({ initialBudget, currentExpenses, currency }) {
   }, [error]);
 
   return (
-    <Card className="relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm">
+    <Card className="group relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm">
       <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-4">
         <div className="flex-1 space-y-1">
           <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
             Monthly Budget
-            {percentUsed >= 90 && <AlertCircle className="w-4 h-4 text-rose-500 animate-pulse" />}
+            {percentUsed >= 90 && (
+              <AlertCircle
+                className="w-4 h-4 text-rose-500 motion-safe:animate-pulse"
+                aria-hidden="true"
+              />
+            )}
           </CardTitle>
           
           <div className="flex items-center gap-2">
@@ -83,8 +96,12 @@ export function BudgetProgress({ initialBudget, currentExpenses, currency }) {
               <div className="flex items-center gap-2 mt-2 bg-background/50 p-1 rounded-lg border border-border">
                 <Input
                   type="number"
+                  step="0.01"
+                  min="0.01"
                   value={newBudget}
                   onChange={(e) => setNewBudget(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  aria-label="Monthly budget amount"
                   className="w-28 h-8 border-none focus-visible:ring-0 text-lg font-bold"
                   placeholder="0.00"
                   autoFocus
@@ -93,20 +110,26 @@ export function BudgetProgress({ initialBudget, currentExpenses, currency }) {
                 <Button
                   variant="ghost"
                   size="icon"
+                  aria-label="Save budget"
                   className="h-8 w-8 hover:bg-emerald-500/10 hover:text-emerald-500"
                   onClick={handleUpdateBudget}
                   disabled={isLoading}
                 >
-                  {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                  {isLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                  )}
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon"
+                  aria-label="Cancel budget edit"
                   className="h-8 w-8 hover:bg-rose-500/10 hover:text-rose-500"
                   onClick={handleCancel}
                   disabled={isLoading}
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
             ) : (
@@ -117,10 +140,11 @@ export function BudgetProgress({ initialBudget, currentExpenses, currency }) {
                 <Button
                   variant="outline"
                   size="icon"
+                  aria-label="Edit monthly budget"
                   onClick={() => setIsEditing(true)}
-                  className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity border-border/50"
+                  className="h-8 w-8 opacity-70 hover:opacity-100 focus-visible:opacity-100 transition-opacity border-border/50"
                 >
-                  <Pencil className="h-3 w-3" />
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                 </Button>
               </div>
             )}
@@ -144,12 +168,13 @@ export function BudgetProgress({ initialBudget, currentExpenses, currency }) {
           <div className="space-y-3">
             <Progress
               value={Math.min(percentUsed, 100)}
+              aria-label={`Monthly budget used: ${percentUsed.toFixed(1)}%`}
               className="h-3"
               indicatorClassName={cn("transition-all duration-500", getBudgetColor(percentUsed))}
             />
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                <TrendingUp className="w-3 h-3" />
+                <TrendingUp className="w-3 h-3" aria-hidden="true" />
                 <span>{formatCurrency(currentExpenses, currency)} spent</span>
               </div>
               <p className={cn(

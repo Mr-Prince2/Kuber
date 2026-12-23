@@ -40,6 +40,7 @@ export function ReceiptScanner({ onScanComplete }) {
         className="hidden"
         accept="image/*"
         capture="environment"
+        aria-label="Upload receipt image"
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) handleReceiptScan(file);
@@ -51,15 +52,16 @@ export function ReceiptScanner({ onScanComplete }) {
         className="w-full h-10 bg-gradient-to-br from-orange-500 via-pink-500 to-purple-500 animate-gradient hover:opacity-90 transition-opacity text-white hover:text-white"
         onClick={() => fileInputRef.current?.click()}
         disabled={scanReceiptLoading}
+        aria-busy={scanReceiptLoading}
       >
         {scanReceiptLoading ? (
           <>
-            <Loader2 className="mr-2 animate-spin" />
+            <Loader2 className="mr-2 animate-spin" aria-hidden="true" />
             <span>Scanning Receipt...</span>
           </>
         ) : (
           <>
-            <Camera className="mr-2" />
+            <Camera className="mr-2" aria-hidden="true" />
             <span>Scan Receipt with AI</span>
           </>
         )}

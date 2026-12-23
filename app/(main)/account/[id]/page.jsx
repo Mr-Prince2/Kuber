@@ -5,10 +5,14 @@ import { BarLoader } from "react-spinners";
 import { TransactionTable } from "../_components/transaction-table";
 import { notFound } from "next/navigation";
 import { AccountChart } from "../_components/account-chart";
-import { cn, formatCurrency } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Wallet, ArrowUpRight, TrendingUp } from "lucide-react";
+
+export const metadata = {
+  title: "Account Details",
+};
 
 export default async function AccountPage({ params }) {
   const { id } = await params;
@@ -32,7 +36,7 @@ export default async function AccountPage({ params }) {
         <div className="space-y-3">
           <div className="flex items-center gap-3">
             <div className="p-3 rounded-2xl bg-primary/10 text-primary">
-              <Wallet className="w-8 h-8" />
+              <Wallet className="w-8 h-8" aria-hidden="true" />
             </div>
             <Badge variant="outline" className="capitalize px-3 py-1 bg-primary/5 border-primary/20 text-primary font-medium">
               {account.type.toLowerCase()}
@@ -43,7 +47,7 @@ export default async function AccountPage({ params }) {
             {account.name}
           </h1>
           <p className="text-muted-foreground flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-emerald-500" />
+            <TrendingUp className="w-4 h-4 text-emerald-500" aria-hidden="true" />
             Active monitoring enabled
           </p>
         </div>
@@ -54,7 +58,7 @@ export default async function AccountPage({ params }) {
             {formatCurrency(parseFloat(account.balance), currency)}
           </div>
           <div className="flex items-center gap-2 text-sm bg-emerald-500/10 text-emerald-500 px-3 py-1 rounded-full w-fit">
-            <ArrowUpRight className="w-3 h-3" />
+            <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
             {account._count.transactions} Transactions Recorded
           </div>
         </div>

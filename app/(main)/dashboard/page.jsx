@@ -1,6 +1,4 @@
-import { Suspense } from "react";
-import { getUserAccounts } from "@/actions/dashboard";
-import { getDashboardData } from "@/actions/dashboard";
+import { getUserAccounts, getDashboardData } from "@/actions/dashboard";
 import { getCurrentBudget } from "@/actions/budget";
 import { getUserCurrency } from "@/actions/user";
 import { AccountCard } from "./_components/account-card";
@@ -46,15 +44,20 @@ export default async function DashboardPage() {
       {/* Accounts Grid */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <CreateAccountDrawer>
-          <Card className="hover:shadow-md transition-shadow cursor-pointer border-dashed">
-            <CardContent className="flex flex-col items-center justify-center text-muted-foreground h-full pt-5">
-              <Plus className="h-10 w-10 mb-2" />
-              <p className="text-sm font-medium">Add New Account</p>
-            </CardContent>
-          </Card>
+          <button
+            type="button"
+            className="text-left rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Card className="hover:shadow-md transition-shadow cursor-pointer border-dashed h-full">
+              <CardContent className="flex flex-col items-center justify-center text-muted-foreground h-full pt-5">
+                <Plus className="h-10 w-10 mb-2" aria-hidden="true" />
+                <p className="text-sm font-medium">Add New Account</p>
+              </CardContent>
+            </Card>
+          </button>
         </CreateAccountDrawer>
-        {accounts.length > 0 &&
-          accounts?.map((account) => (
+        {accounts?.length > 0 &&
+          accounts.map((account) => (
             <AccountCard key={account.id} account={account} currency={currency} />
           ))}
       </div>

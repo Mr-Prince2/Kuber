@@ -106,7 +106,6 @@ export function AddTransactionForm({
       if (scannedData.category) {
         setValue("category", scannedData.category);
       }
-      toast.success("Receipt scanned successfully");
     }
   };
 
@@ -137,12 +136,12 @@ export function AddTransactionForm({
 
       {/* Type */}
       <div className="space-y-2">
-        <label className="text-sm font-medium">Type</label>
+        <label htmlFor="tx-type" className="text-sm font-medium">Type</label>
         <Select
           onValueChange={(value) => setValue("type", value)}
           defaultValue={type}
         >
-          <SelectTrigger>
+          <SelectTrigger id="tx-type" aria-invalid={!!errors.type} aria-describedby={errors.type ? "tx-type-error" : undefined}>
             <SelectValue placeholder="Select type" />
           </SelectTrigger>
           <SelectContent>
@@ -151,32 +150,35 @@ export function AddTransactionForm({
           </SelectContent>
         </Select>
         {errors.type && (
-          <p className="text-sm text-red-500">{errors.type.message}</p>
+          <p id="tx-type-error" role="alert" className="text-sm text-red-500">{errors.type.message}</p>
         )}
       </div>
 
       {/* Amount and Account */}
       <div className="grid gap-6 md:grid-cols-2">
         <div className="space-y-2">
-          <label className="text-sm font-medium">Amount</label>
+          <label htmlFor="tx-amount" className="text-sm font-medium">Amount</label>
           <Input
+            id="tx-amount"
             type="number"
             step="0.01"
             placeholder="0.00"
+            aria-invalid={!!errors.amount}
+            aria-describedby={errors.amount ? "tx-amount-error" : undefined}
             {...register("amount")}
           />
           {errors.amount && (
-            <p className="text-sm text-red-500">{errors.amount.message}</p>
+            <p id="tx-amount-error" role="alert" className="text-sm text-red-500">{errors.amount.message}</p>
           )}
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium">Account</label>
+          <label htmlFor="tx-account" className="text-sm font-medium">Account</label>
           <Select
             onValueChange={(value) => setValue("accountId", value)}
             defaultValue={getValues("accountId")}
           >
-            <SelectTrigger>
+            <SelectTrigger id="tx-account" aria-invalid={!!errors.accountId} aria-describedby={errors.accountId ? "tx-account-error" : undefined}>
               <SelectValue placeholder="Select account" />
             </SelectTrigger>
             <SelectContent>
@@ -196,19 +198,19 @@ export function AddTransactionForm({
             </SelectContent>
           </Select>
           {errors.accountId && (
-            <p className="text-sm text-red-500">{errors.accountId.message}</p>
+            <p id="tx-account-error" role="alert" className="text-sm text-red-500">{errors.accountId.message}</p>
           )}
         </div>
       </div>
 
       {/* Category */}
       <div className="space-y-2">
-        <label className="text-sm font-medium">Category</label>
+        <label htmlFor="tx-category" className="text-sm font-medium">Category</label>
         <Select
           onValueChange={(value) => setValue("category", value)}
           defaultValue={getValues("category")}
         >
-          <SelectTrigger>
+          <SelectTrigger id="tx-category" aria-invalid={!!errors.category} aria-describedby={errors.category ? "tx-category-error" : undefined}>
             <SelectValue placeholder="Select category" />
           </SelectTrigger>
           <SelectContent>
@@ -220,24 +222,28 @@ export function AddTransactionForm({
           </SelectContent>
         </Select>
         {errors.category && (
-          <p className="text-sm text-red-500">{errors.category.message}</p>
+          <p id="tx-category-error" role="alert" className="text-sm text-red-500">{errors.category.message}</p>
         )}
       </div>
 
       {/* Date */}
       <div className="space-y-2">
-        <label className="text-sm font-medium">Date</label>
+        <label htmlFor="tx-date" className="text-sm font-medium">Date</label>
         <Popover>
           <PopoverTrigger asChild>
             <Button
+              id="tx-date"
+              type="button"
               variant="outline"
+              aria-invalid={!!errors.date}
+              aria-describedby={errors.date ? "tx-date-error" : undefined}
               className={cn(
                 "w-full pl-3 text-left font-normal",
                 !date && "text-muted-foreground"
               )}
             >
               {date ? format(date, "PPP") : <span>Pick a date</span>}
-              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" aria-hidden="true" />
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
@@ -253,28 +259,38 @@ export function AddTransactionForm({
           </PopoverContent>
         </Popover>
         {errors.date && (
-          <p className="text-sm text-red-500">{errors.date.message}</p>
+          <p id="tx-date-error" role="alert" className="text-sm text-red-500">{errors.date.message}</p>
         )}
       </div>
 
       {/* Description */}
       <div className="space-y-2">
-        <label className="text-sm font-medium">Description</label>
-        <Input placeholder="Enter description" {...register("description")} />
+        <label htmlFor="tx-description" className="text-sm font-medium">Description</label>
+        <Input
+          id="tx-description"
+          placeholder="Enter description"
+          aria-invalid={!!errors.description}
+          aria-describedby={errors.description ? "tx-description-error" : undefined}
+          {...register("description")}
+        />
         {errors.description && (
-          <p className="text-sm text-red-500">{errors.description.message}</p>
+          <p id="tx-description-error" role="alert" className="text-sm text-red-500">{errors.description.message}</p>
         )}
       </div>
 
       {/* Recurring Toggle */}
       <div className="flex flex-row items-center justify-between rounded-lg border p-4">
         <div className="space-y-0.5">
-          <label className="text-base font-medium">Recurring Transaction</label>
-          <div className="text-sm text-muted-foreground">
+          <label htmlFor="tx-recurring" className="text-base font-medium cursor-pointer">
+            Recurring Transaction
+          </label>
+          <p id="tx-recurring-desc" className="text-sm text-muted-foreground">
             Set up a recurring schedule for this transaction
-          </div>
+          </p>
         </div>
         <Switch
+          id="tx-recurring"
+          aria-describedby="tx-recurring-desc"
           checked={isRecurring}
           onCheckedChange={(checked) => setValue("isRecurring", checked)}
         />
@@ -283,12 +299,12 @@ export function AddTransactionForm({
       {/* Recurring Interval */}
       {isRecurring && (
         <div className="space-y-2">
-          <label className="text-sm font-medium">Recurring Interval</label>
+          <label htmlFor="tx-interval" className="text-sm font-medium">Recurring Interval</label>
           <Select
             onValueChange={(value) => setValue("recurringInterval", value)}
             defaultValue={getValues("recurringInterval")}
           >
-            <SelectTrigger>
+            <SelectTrigger id="tx-interval" aria-invalid={!!errors.recurringInterval} aria-describedby={errors.recurringInterval ? "tx-interval-error" : undefined}>
               <SelectValue placeholder="Select interval" />
             </SelectTrigger>
             <SelectContent>
@@ -299,7 +315,7 @@ export function AddTransactionForm({
             </SelectContent>
           </Select>
           {errors.recurringInterval && (
-            <p className="text-sm text-red-500">
+            <p id="tx-interval-error" role="alert" className="text-sm text-red-500">
               {errors.recurringInterval.message}
             </p>
           )}

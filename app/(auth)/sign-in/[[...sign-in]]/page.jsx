@@ -1,6 +1,10 @@
 import { SignIn } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
 
+export const metadata = {
+  title: "Sign In",
+};
+
 export default function Page() {
   return (
     /* 1. Added a flex container with bg-background to cover the whole screen */

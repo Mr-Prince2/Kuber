@@ -8,8 +8,12 @@ import { ThemeProvider } from "@/components/theme-provider";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata = {
-  title: "Kuber",
-  description: "One stop Finance Platform",
+  title: {
+    default: "Kuber — AI Finance Platform",
+    template: "%s | Kuber",
+  },
+  description:
+    "Track, analyze, and optimize your personal finances with AI-powered insights, receipt scanning, budgets, and multi-currency support.",
 };
 
 export default function RootLayout({ children }) {
@@ -26,8 +30,16 @@ export default function RootLayout({ children }) {
             enableSystem
             disableTransitionOnChange
           >
+            <a
+              href="#main-content"
+              className="visually-hidden fixed top-3 left-3 z-[100] rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-lg"
+            >
+              Skip to main content
+            </a>
             <Header />
-            <main className="min-h-screen">{children}</main>
+            <main id="main-content" tabIndex={-1} className="min-h-screen outline-none">
+              {children}
+            </main>
             <Toaster richColors />
 
             <footer className="border-t border-border py-12">

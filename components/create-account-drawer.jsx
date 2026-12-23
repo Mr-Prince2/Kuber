@@ -91,10 +91,14 @@ export function CreateAccountDrawer({ children }) {
               <Input
                 id="name"
                 placeholder="e.g., Main Checking"
+                aria-invalid={!!errors.name}
+                aria-describedby={errors.name ? "account-name-error" : undefined}
                 {...register("name")}
               />
               {errors.name && (
-                <p className="text-sm text-red-500">{errors.name.message}</p>
+                <p id="account-name-error" role="alert" className="text-sm text-red-500">
+                  {errors.name.message}
+                </p>
               )}
             </div>
 
@@ -109,7 +113,7 @@ export function CreateAccountDrawer({ children }) {
                 onValueChange={(value) => setValue("type", value)}
                 defaultValue={watch("type")}
               >
-                <SelectTrigger id="type">
+                <SelectTrigger id="type" aria-invalid={!!errors.type} aria-describedby={errors.type ? "account-type-error" : undefined}>
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -118,7 +122,9 @@ export function CreateAccountDrawer({ children }) {
                 </SelectContent>
               </Select>
               {errors.type && (
-                <p className="text-sm text-red-500">{errors.type.message}</p>
+                <p id="account-type-error" role="alert" className="text-sm text-red-500">
+                  {errors.type.message}
+                </p>
               )}
             </div>
 
@@ -134,10 +140,14 @@ export function CreateAccountDrawer({ children }) {
                 type="number"
                 step="0.01"
                 placeholder="0.00"
+                aria-invalid={!!errors.balance}
+                aria-describedby={errors.balance ? "account-balance-error" : undefined}
                 {...register("balance")}
               />
               {errors.balance && (
-                <p className="text-sm text-red-500">{errors.balance.message}</p>
+                <p id="account-balance-error" role="alert" className="text-sm text-red-500">
+                  {errors.balance.message}
+                </p>
               )}
             </div>
 
@@ -149,12 +159,13 @@ export function CreateAccountDrawer({ children }) {
                 >
                   Set as Default
                 </label>
-                <p className="text-sm text-muted-foreground">
+                <p id="account-default-desc" className="text-sm text-muted-foreground">
                   This account will be selected by default for transactions
                 </p>
               </div>
               <Switch
                 id="isDefault"
+                aria-describedby="account-default-desc"
                 checked={watch("isDefault")}
                 onCheckedChange={(checked) => setValue("isDefault", checked)}
               />
