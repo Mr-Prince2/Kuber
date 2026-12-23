@@ -8,48 +8,53 @@ const isProtectedRoute = createRouteMatcher([
   "/transaction(.*)",
 ]);
 
+const isAuthOrHomeRoute = createRouteMatcher([
+  "/",
+  "/sign-in(.*)",
+  "/sign-up(.*)",
+]);
+
 const isProd = process.env.NODE_ENV === "production";
 
-// Create Arcjet middleware
-const aj = arcjet({
-  key: process.env.ARCJET_KEY,
-  // characteristics: ["userId"], // Track based on Clerk userId
-  rules: [
-    // Shield protection for content and security
-    shield({
-      mode: isProd ? "LIVE" : "DRY_RUN",
-    }),
-    detectBot({
-      mode: isProd ? "LIVE" : "DRY_RUN", // will block requests in prod
-      allow: [
-        "CATEGORY:SEARCH_ENGINE", // Google, Bing, etc
-        "GO_HTTP", // For Inngest
-        // See the full list at https://arcjet.com/bot-list
-      ],
-    }),
-  ],
-});
-
-// Create base Clerk middleware
+// Base Clerk middleware
 const clerk = clerkMiddleware(async (auth, req) => {
-  const { userId } = await auth();
+  const { userId, redirectToSignIn } = await auth();
+
+  // Signed-in users skip the landing/auth pages and go straight to the dashboard
+  if (userId && isAuthOrHomeRoute(req)) {
+    return NextResponse.redirect(new URL("/dashboard", req.url));
+  }
 
   if (!userId && isProtectedRoute(req)) {
-    const { redirectToSignIn } = await auth();
     return redirectToSignIn();
   }
 
   return NextResponse.next();
 });
 
-// Chain middlewares - ArcJet runs first, then Clerk
-export default createMiddleware(aj, clerk);
+// Only run Arcjet in production so local dev avoids per-request network latency
+const middleware =
+  isProd && process.env.ARCJET_KEY
+    ? createMiddleware(
+        arcjet({
+          key: process.env.ARCJET_KEY,
+          rules: [
+            shield({ mode: "LIVE" }),
+            detectBot({
+              mode: "LIVE",
+              allow: ["CATEGORY:SEARCH_ENGINE", "GO_HTTP"],
+            }),
+          ],
+        }),
+        clerk
+      )
+    : clerk;
+
+export default middleware;
 
 export const config = {
   matcher: [
-    // Skip Next.js internals and all static files, unless found in search params
     "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    // Always run for API routes
     "/(api|trpc)(.*)",
   ],
 };

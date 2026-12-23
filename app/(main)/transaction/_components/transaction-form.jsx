@@ -26,14 +26,13 @@ import {
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { CreateAccountDrawer } from "@/components/create-account-drawer";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { createTransaction, updateTransaction } from "@/actions/transaction";
 import { transactionSchema } from "@/app/lib/schema";
 import { ReceiptScanner } from "./recipt-scanner";
-import { formatCurrency } from "@/lib/utils";
 
 export function AddTransactionForm({
-  accounts,
+  accounts = [],
   categories,
   editMode = false,
   initialData = null,
@@ -58,7 +57,7 @@ export function AddTransactionForm({
         ? {
             type: initialData.type,
             amount: initialData.amount.toString(),
-            description: initialData.description,
+            description: initialData.description || "",
             accountId: initialData.accountId,
             category: initialData.category,
             date: new Date(initialData.date),
@@ -71,7 +70,7 @@ export function AddTransactionForm({
             type: "EXPENSE",
             amount: "",
             description: "",
-            accountId: accounts.find((ac) => ac.isDefault)?.id,
+            accountId: accounts.find((ac) => ac.isDefault)?.id || accounts[0]?.id,
             date: new Date(),
             isRecurring: false,
           },
@@ -97,29 +96,22 @@ export function AddTransactionForm({
   };
 
   const handleScanComplete = (scannedData) => {
-    if (scannedData) {
-      setValue("amount", scannedData.amount.toString());
-      setValue("date", new Date(scannedData.date));
-      if (scannedData.description) {
-        setValue("description", scannedData.description);
-      }
-      if (scannedData.category) {
-        setValue("category", scannedData.category);
-      }
-    }
+    if (!scannedData) return;
+    setValue("amount", scannedData.amount.toString());
+    setValue("date", new Date(scannedData.date));
+    if (scannedData.description) setValue("description", scannedData.description);
+    if (scannedData.category) setValue("category", scannedData.category);
   };
 
   useEffect(() => {
     if (transactionResult?.success && !transactionLoading) {
       toast.success(
-        editMode
-          ? "Transaction updated successfully"
-          : "Transaction created successfully"
+        editMode ? "Transaction updated" : "Transaction added"
       );
       reset();
       router.push(`/account/${transactionResult.data.accountId}`);
     }
-  }, [transactionResult, transactionLoading, editMode]);
+  }, [transactionResult, transactionLoading, editMode, reset, router]);
 
   const type = watch("type");
   const isRecurring = watch("isRecurring");
@@ -131,54 +123,80 @@ export function AddTransactionForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      {/* Receipt Scanner - Only show in create mode */}
       {!editMode && <ReceiptScanner onScanComplete={handleScanComplete} />}
 
-      {/* Type */}
-      <div className="space-y-2">
-        <label htmlFor="tx-type" className="text-sm font-medium">Type</label>
-        <Select
-          onValueChange={(value) => setValue("type", value)}
-          defaultValue={type}
-        >
-          <SelectTrigger id="tx-type" aria-invalid={!!errors.type} aria-describedby={errors.type ? "tx-type-error" : undefined}>
-            <SelectValue placeholder="Select type" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="EXPENSE">Expense</SelectItem>
-            <SelectItem value="INCOME">Income</SelectItem>
-          </SelectContent>
-        </Select>
+      {/* Type segmented toggle */}
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium text-foreground">Type</legend>
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1">
+          {[
+            { value: "EXPENSE", label: "Expense" },
+            { value: "INCOME", label: "Income" },
+          ].map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={type === option.value}
+              onClick={() => {
+                setValue("type", option.value);
+                setValue("category", "");
+              }}
+              className={cn(
+                "rounded-lg py-2 text-sm font-medium transition-colors",
+                type === option.value
+                  ? "bg-card text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
         {errors.type && (
-          <p id="tx-type-error" role="alert" className="text-sm text-red-500">{errors.type.message}</p>
+          <p role="alert" className="text-xs text-destructive">
+            {errors.type.message}
+          </p>
         )}
-      </div>
+      </fieldset>
 
       {/* Amount and Account */}
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-2">
-          <label htmlFor="tx-amount" className="text-sm font-medium">Amount</label>
+          <label htmlFor="tx-amount" className="text-sm font-medium">
+            Amount
+          </label>
           <Input
             id="tx-amount"
             type="number"
+            inputMode="decimal"
             step="0.01"
             placeholder="0.00"
+            className="h-11 sm:h-10 tabular-nums rounded-lg"
             aria-invalid={!!errors.amount}
             aria-describedby={errors.amount ? "tx-amount-error" : undefined}
             {...register("amount")}
           />
           {errors.amount && (
-            <p id="tx-amount-error" role="alert" className="text-sm text-red-500">{errors.amount.message}</p>
+            <p id="tx-amount-error" role="alert" className="text-xs text-destructive">
+              {errors.amount.message}
+            </p>
           )}
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="tx-account" className="text-sm font-medium">Account</label>
+          <label htmlFor="tx-account" className="text-sm font-medium">
+            Account
+          </label>
           <Select
             onValueChange={(value) => setValue("accountId", value)}
             defaultValue={getValues("accountId")}
           >
-            <SelectTrigger id="tx-account" aria-invalid={!!errors.accountId} aria-describedby={errors.accountId ? "tx-account-error" : undefined}>
+            <SelectTrigger
+              id="tx-account"
+              className="rounded-lg"
+              aria-invalid={!!errors.accountId}
+              aria-describedby={errors.accountId ? "tx-account-error" : undefined}
+            >
               <SelectValue placeholder="Select account" />
             </SelectTrigger>
             <SelectContent>
@@ -189,103 +207,124 @@ export function AddTransactionForm({
               ))}
               <CreateAccountDrawer>
                 <Button
+                  type="button"
                   variant="ghost"
-                  className="relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground"
+                  className="relative flex w-full justify-start rounded-sm py-1.5 px-2 text-sm text-primary"
                 >
-                  Create Account
+                  + Create new account
                 </Button>
               </CreateAccountDrawer>
             </SelectContent>
           </Select>
           {errors.accountId && (
-            <p id="tx-account-error" role="alert" className="text-sm text-red-500">{errors.accountId.message}</p>
+            <p id="tx-account-error" role="alert" className="text-xs text-destructive">
+              {errors.accountId.message}
+            </p>
           )}
         </div>
       </div>
 
-      {/* Category */}
-      <div className="space-y-2">
-        <label htmlFor="tx-category" className="text-sm font-medium">Category</label>
-        <Select
-          onValueChange={(value) => setValue("category", value)}
-          defaultValue={getValues("category")}
-        >
-          <SelectTrigger id="tx-category" aria-invalid={!!errors.category} aria-describedby={errors.category ? "tx-category-error" : undefined}>
-            <SelectValue placeholder="Select category" />
-          </SelectTrigger>
-          <SelectContent>
-            {filteredCategories.map((category) => (
-              <SelectItem key={category.id} value={category.id}>
-                {category.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {errors.category && (
-          <p id="tx-category-error" role="alert" className="text-sm text-red-500">{errors.category.message}</p>
-        )}
-      </div>
-
-      {/* Date */}
-      <div className="space-y-2">
-        <label htmlFor="tx-date" className="text-sm font-medium">Date</label>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              id="tx-date"
-              type="button"
-              variant="outline"
-              aria-invalid={!!errors.date}
-              aria-describedby={errors.date ? "tx-date-error" : undefined}
-              className={cn(
-                "w-full pl-3 text-left font-normal",
-                !date && "text-muted-foreground"
-              )}
+      {/* Category and Date */}
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div className="space-y-2">
+          <label htmlFor="tx-category" className="text-sm font-medium">
+            Category
+          </label>
+          <Select
+            key={type}
+            value={watch("category") || undefined}
+            onValueChange={(value) => setValue("category", value)}
+          >
+            <SelectTrigger
+              id="tx-category"
+              className="rounded-lg"
+              aria-invalid={!!errors.category}
+              aria-describedby={errors.category ? "tx-category-error" : undefined}
             >
-              {date ? format(date, "PPP") : <span>Pick a date</span>}
-              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" aria-hidden="true" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
-            <Calendar
-              mode="single"
-              selected={date}
-              onSelect={(date) => setValue("date", date)}
-              disabled={(date) =>
-                date > new Date() || date < new Date("1900-01-01")
-              }
-              initialFocus
-            />
-          </PopoverContent>
-        </Popover>
-        {errors.date && (
-          <p id="tx-date-error" role="alert" className="text-sm text-red-500">{errors.date.message}</p>
-        )}
+              <SelectValue placeholder="Select category" />
+            </SelectTrigger>
+            <SelectContent>
+              {filteredCategories.map((category) => (
+                <SelectItem key={category.id} value={category.id}>
+                  {category.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {errors.category && (
+            <p id="tx-category-error" role="alert" className="text-xs text-destructive">
+              {errors.category.message}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <label htmlFor="tx-date" className="text-sm font-medium">
+            Date
+          </label>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                id="tx-date"
+                type="button"
+                variant="outline"
+                aria-invalid={!!errors.date}
+                aria-describedby={errors.date ? "tx-date-error" : undefined}
+                className={cn(
+                  "w-full pl-3 text-left font-normal rounded-lg",
+                  !date && "text-muted-foreground"
+                )}
+              >
+                {date ? format(date, "PPP") : <span>Pick a date</span>}
+                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" aria-hidden="true" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={date}
+                onSelect={(selected) => setValue("date", selected)}
+                disabled={(d) => d > new Date() || d < new Date("1900-01-01")}
+                initialFocus
+              />
+            </PopoverContent>
+          </Popover>
+          {errors.date && (
+            <p id="tx-date-error" role="alert" className="text-xs text-destructive">
+              {errors.date.message}
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Description */}
       <div className="space-y-2">
-        <label htmlFor="tx-description" className="text-sm font-medium">Description</label>
+        <label htmlFor="tx-description" className="text-sm font-medium">
+          Description <span className="text-muted-foreground font-normal">(optional)</span>
+        </label>
         <Input
           id="tx-description"
-          placeholder="Enter description"
+          placeholder="e.g., Weekly groceries at Fresh Market"
+          className="rounded-lg"
           aria-invalid={!!errors.description}
           aria-describedby={errors.description ? "tx-description-error" : undefined}
           {...register("description")}
         />
         {errors.description && (
-          <p id="tx-description-error" role="alert" className="text-sm text-red-500">{errors.description.message}</p>
+          <p id="tx-description-error" role="alert" className="text-xs text-destructive">
+            {errors.description.message}
+          </p>
         )}
       </div>
 
       {/* Recurring Toggle */}
-      <div className="flex flex-row items-center justify-between rounded-lg border p-4">
+      <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-muted/30 p-4">
         <div className="space-y-0.5">
-          <label htmlFor="tx-recurring" className="text-base font-medium cursor-pointer">
-            Recurring Transaction
+          <label htmlFor="tx-recurring" className="text-sm font-medium cursor-pointer">
+            Repeat automatically
           </label>
-          <p id="tx-recurring-desc" className="text-sm text-muted-foreground">
-            Set up a recurring schedule for this transaction
+          <p id="tx-recurring-desc" className="text-xs text-muted-foreground">
+            Schedule this entry to log on a recurring cycle
           </p>
         </div>
         <Switch
@@ -296,16 +335,22 @@ export function AddTransactionForm({
         />
       </div>
 
-      {/* Recurring Interval */}
       {isRecurring && (
         <div className="space-y-2">
-          <label htmlFor="tx-interval" className="text-sm font-medium">Recurring Interval</label>
+          <label htmlFor="tx-interval" className="text-sm font-medium">
+            Repeat interval
+          </label>
           <Select
             onValueChange={(value) => setValue("recurringInterval", value)}
             defaultValue={getValues("recurringInterval")}
           >
-            <SelectTrigger id="tx-interval" aria-invalid={!!errors.recurringInterval} aria-describedby={errors.recurringInterval ? "tx-interval-error" : undefined}>
-              <SelectValue placeholder="Select interval" />
+            <SelectTrigger
+              id="tx-interval"
+              className="rounded-lg"
+              aria-invalid={!!errors.recurringInterval}
+              aria-describedby={errors.recurringInterval ? "tx-interval-error" : undefined}
+            >
+              <SelectValue placeholder="Choose frequency" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="DAILY">Daily</SelectItem>
@@ -315,7 +360,7 @@ export function AddTransactionForm({
             </SelectContent>
           </Select>
           {errors.recurringInterval && (
-            <p id="tx-interval-error" role="alert" className="text-sm text-red-500">
+            <p id="tx-interval-error" role="alert" className="text-xs text-destructive">
               {errors.recurringInterval.message}
             </p>
           )}
@@ -323,25 +368,29 @@ export function AddTransactionForm({
       )}
 
       {/* Actions */}
-      <div className="flex gap-4">
+      <div className="flex gap-3 pt-2">
         <Button
           type="button"
           variant="outline"
-          className="w-full"
+          className="flex-1 h-11 sm:h-10 rounded-lg"
           onClick={() => router.back()}
         >
           Cancel
         </Button>
-        <Button type="submit" className="w-full" disabled={transactionLoading}>
+        <Button
+          type="submit"
+          className="flex-1 h-11 sm:h-10 rounded-lg"
+          disabled={transactionLoading}
+        >
           {transactionLoading ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              {editMode ? "Updating..." : "Creating..."}
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+              {editMode ? "Saving..." : "Adding..."}
             </>
           ) : editMode ? (
-            "Update Transaction"
+            "Save changes"
           ) : (
-            "Create Transaction"
+            "Add transaction"
           )}
         </Button>
       </div>

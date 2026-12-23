@@ -1,6 +1,6 @@
-import DashboardPage from "./page";
-import { BarLoader } from "react-spinners";
 import { Suspense } from "react";
+import { BarLoader } from "react-spinners";
+import DashboardPage from "./page";
 
 export const metadata = {
   title: "Dashboard",
@@ -8,21 +8,19 @@ export const metadata = {
 
 export default function Layout() {
   return (
-    <div className="px-5">
-      <div className="flex items-center justify-between mb-5">
-        <h1 className="text-6xl font-bold tracking-tight gradient-title">
-          Dashboard
-        </h1>
-      </div>
-      <Suspense
-        fallback={
-          <div role="status" aria-label="Loading dashboard">
-            <BarLoader className="mt-4" width={"100%"} color="#9333ea" />
-          </div>
-        }
-      >
-        <DashboardPage />
-      </Suspense>
-    </div>
+    <Suspense
+      fallback={
+        <div
+          role="status"
+          aria-label="Loading dashboard"
+          className="space-y-6 py-4"
+        >
+          <div className="h-10 w-56 rounded-lg bg-muted animate-pulse" />
+          <BarLoader width="100%" color="hsl(var(--primary))" />
+        </div>
+      }
+    >
+      <DashboardPage />
+    </Suspense>
   );
 }

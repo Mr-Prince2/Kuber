@@ -75,28 +75,31 @@ export function CreateAccountDrawer({ children }) {
   return (
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerTrigger asChild>{children}</DrawerTrigger>
-      <DrawerContent>
+      <DrawerContent className="max-h-[88dvh]">
         <DrawerHeader>
-          <DrawerTitle>Create New Account</DrawerTitle>
+          <DrawerTitle className="font-serif text-xl font-medium">
+            Create new account
+          </DrawerTitle>
         </DrawerHeader>
-        <div className="px-4 pb-4">
+        <div className="px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] overflow-y-auto">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-2">
               <label
                 htmlFor="name"
                 className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
               >
-                Account Name
+                Account name
               </label>
               <Input
                 id="name"
                 placeholder="e.g., Main Checking"
+                className="h-11 sm:h-10 rounded-lg"
                 aria-invalid={!!errors.name}
                 aria-describedby={errors.name ? "account-name-error" : undefined}
                 {...register("name")}
               />
               {errors.name && (
-                <p id="account-name-error" role="alert" className="text-sm text-red-500">
+                <p id="account-name-error" role="alert" className="text-xs text-destructive">
                   {errors.name.message}
                 </p>
               )}
@@ -107,13 +110,18 @@ export function CreateAccountDrawer({ children }) {
                 htmlFor="type"
                 className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
               >
-                Account Type
+                Account type
               </label>
               <Select
                 onValueChange={(value) => setValue("type", value)}
                 defaultValue={watch("type")}
               >
-                <SelectTrigger id="type" aria-invalid={!!errors.type} aria-describedby={errors.type ? "account-type-error" : undefined}>
+                <SelectTrigger
+                  id="type"
+                  className="h-11 sm:h-10 rounded-lg"
+                  aria-invalid={!!errors.type}
+                  aria-describedby={errors.type ? "account-type-error" : undefined}
+                >
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -122,7 +130,7 @@ export function CreateAccountDrawer({ children }) {
                 </SelectContent>
               </Select>
               {errors.type && (
-                <p id="account-type-error" role="alert" className="text-sm text-red-500">
+                <p id="account-type-error" role="alert" className="text-xs text-destructive">
                   {errors.type.message}
                 </p>
               )}
@@ -133,34 +141,36 @@ export function CreateAccountDrawer({ children }) {
                 htmlFor="balance"
                 className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
               >
-                Initial Balance
+                Initial balance
               </label>
               <Input
                 id="balance"
                 type="number"
+                inputMode="decimal"
                 step="0.01"
                 placeholder="0.00"
+                className="h-11 sm:h-10 rounded-lg tabular-nums"
                 aria-invalid={!!errors.balance}
                 aria-describedby={errors.balance ? "account-balance-error" : undefined}
                 {...register("balance")}
               />
               {errors.balance && (
-                <p id="account-balance-error" role="alert" className="text-sm text-red-500">
+                <p id="account-balance-error" role="alert" className="text-xs text-destructive">
                   {errors.balance.message}
                 </p>
               )}
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border p-3">
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-muted/30 p-3.5">
               <div className="space-y-0.5">
                 <label
                   htmlFor="isDefault"
-                  className="text-base font-medium cursor-pointer"
+                  className="text-sm font-medium cursor-pointer"
                 >
-                  Set as Default
+                  Set as primary
                 </label>
-                <p id="account-default-desc" className="text-sm text-muted-foreground">
-                  This account will be selected by default for transactions
+                <p id="account-default-desc" className="text-xs text-muted-foreground">
+                  Selected by default for new transactions
                 </p>
               </div>
               <Switch
@@ -171,24 +181,24 @@ export function CreateAccountDrawer({ children }) {
               />
             </div>
 
-            <div className="flex gap-4 pt-4">
+            <div className="flex gap-3 pt-2">
               <DrawerClose asChild>
-                <Button type="button" variant="outline" className="flex-1">
+                <Button type="button" variant="outline" className="flex-1 h-11 sm:h-10 rounded-lg">
                   Cancel
                 </Button>
               </DrawerClose>
               <Button
                 type="submit"
-                className="flex-1"
+                className="flex-1 h-11 sm:h-10 rounded-lg"
                 disabled={createAccountLoading}
               >
                 {createAccountLoading ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                     Creating...
                   </>
                 ) : (
-                  "Create Account"
+                  "Create account"
                 )}
               </Button>
             </div>

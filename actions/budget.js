@@ -20,7 +20,6 @@ export async function getCurrentBudget(accountId) {
       },
     });
 
-    // Get current month's expenses
     const currentDate = new Date();
     const startOfMonth = new Date(
       currentDate.getFullYear(),
@@ -45,18 +44,32 @@ export async function getCurrentBudget(accountId) {
           gte: startOfMonth,
           lte: endOfMonth,
         },
-        accountId,
+        ...(accountId ? { accountId } : {}),
       },
       _sum: {
         amount: true,
       },
     });
 
+    const currentExpenses = expenses._sum.amount
+      ? expenses._sum.amount.toNumber()
+      : 0;
+    const budgetAmount = budget ? budget.amount.toNumber() : null;
+    const daysInMonth = endOfMonth.getDate();
+    const daysLeftInMonth = Math.max(daysInMonth - currentDate.getDate() + 1, 1);
+    const remaining = budgetAmount != null ? budgetAmount - currentExpenses : null;
+    const percentUsed =
+      budgetAmount && budgetAmount > 0 ? (currentExpenses / budgetAmount) * 100 : 0;
+    const dailySafeSpend =
+      remaining != null && remaining > 0 ? remaining / daysLeftInMonth : 0;
+
     return {
-      budget: budget ? { ...budget, amount: budget.amount.toNumber() } : null,
-      currentExpenses: expenses._sum.amount
-        ? expenses._sum.amount.toNumber()
-        : 0,
+      budget: budget ? { ...budget, amount: budgetAmount } : null,
+      currentExpenses,
+      remaining,
+      percentUsed,
+      daysLeftInMonth,
+      dailySafeSpend,
     };
   } catch (error) {
     console.error("Error fetching budget:", error);
@@ -66,6 +79,11 @@ export async function getCurrentBudget(accountId) {
 
 export async function updateBudget(amount) {
   try {
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      return { success: false, error: "Please enter a positive budget amount" };
+    }
+
     const { userId } = await auth();
     if (!userId) throw new Error("Unauthorized");
 
@@ -75,17 +93,16 @@ export async function updateBudget(amount) {
 
     if (!user) throw new Error("User not found");
 
-    // Update or create budget
     const budget = await db.budget.upsert({
       where: {
         userId: user.id,
       },
       update: {
-        amount,
+        amount: numericAmount,
       },
       create: {
         userId: user.id,
-        amount,
+        amount: numericAmount,
       },
     });
 

@@ -24,29 +24,51 @@ const CURRENCIES = [
   { code: "AUD", symbol: "A$", name: "Australian Dollar" },
 ];
 
+// Cache resolved currency per signed-in user to avoid a server round-trip on every mount
+const currencyCache = new Map();
+
 export function CurrencySelector() {
-  const [currency, setCurrency] = useState("USD");
-  const [isLoading, setIsLoading] = useState(true);
+  const { isSignedIn, userId } = useAuth();
+  const cached = userId ? currencyCache.get(userId) : undefined;
+  const [currency, setCurrency] = useState(cached || "USD");
+  const [isLoading, setIsLoading] = useState(!cached);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const { isSignedIn } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (isSignedIn) {
-      getUserCurrency()
-        .then((res) => {
-          if (res.success) setCurrency(res.currency);
-        })
-        .finally(() => setIsLoading(false));
-    } else {
+    if (!isSignedIn || !userId) {
       setIsLoading(false);
+      return;
     }
-  }, [isSignedIn]);
+
+    if (currencyCache.has(userId)) {
+      setCurrency(currencyCache.get(userId));
+      setIsLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    getUserCurrency()
+      .then((res) => {
+        if (!cancelled && res.success) {
+          currencyCache.set(userId, res.currency);
+          setCurrency(res.currency);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isSignedIn, userId]);
 
   const handleCurrencyChange = async (newCurrency) => {
     const previousCurrency = currency;
     setCurrency(newCurrency);
+    if (userId) currencyCache.set(userId, newCurrency);
     setIsUpdating(true);
     try {
       await updateUserCurrency(newCurrency);
@@ -55,8 +77,9 @@ export function CurrencySelector() {
         router.refresh();
       });
     } catch (error) {
-      toast.error("Failed to update currency");
+      if (userId) currencyCache.set(userId, previousCurrency);
       setCurrency(previousCurrency);
+      toast.error("Failed to update currency");
     } finally {
       setIsUpdating(false);
     }

@@ -22,11 +22,10 @@ export async function createTransaction(data) {
     if (!validated.success) {
       throw new Error("Invalid transaction data");
     }
-    
+
     const { userId } = await auth();
     if (!userId) throw new Error("Unauthorized");
 
-    // Check rate limit (Arcjet)
     if (process.env.NODE_ENV === "production") {
       const req = await request();
       const decision = await aj.protect(req, {
@@ -50,7 +49,12 @@ export async function createTransaction(data) {
       throw new Error("User not found");
     }
 
-    const account = await db.account.findUnique({
+    const parsedAmount = Number(data.amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      throw new Error("Amount must be a positive number");
+    }
+
+    const account = await db.account.findFirst({
       where: {
         id: data.accountId,
         userId: user.id,
@@ -61,15 +65,13 @@ export async function createTransaction(data) {
       throw new Error("Account not found");
     }
 
-    // Calculate new balance
-    const balanceChange = data.type === "EXPENSE" ? -data.amount : data.amount;
-    const newBalance = account.balance.toNumber() + balanceChange;
+    const balanceChange = data.type === "EXPENSE" ? -parsedAmount : parsedAmount;
 
-    // Create transaction and update account balance
     const transaction = await db.$transaction(async (tx) => {
       const newTransaction = await tx.transaction.create({
         data: {
           ...data,
+          amount: parsedAmount,
           userId: user.id,
           nextRecurringDate:
             data.isRecurring && data.recurringInterval
@@ -80,7 +82,7 @@ export async function createTransaction(data) {
 
       await tx.account.update({
         where: { id: data.accountId },
-        data: { balance: newBalance },
+        data: { balance: { increment: balanceChange } },
       });
 
       return newTransaction;
@@ -105,7 +107,7 @@ export async function getTransaction(id) {
 
   if (!user) throw new Error("User not found");
 
-  const transaction = await db.transaction.findUnique({
+  const transaction = await db.transaction.findFirst({
     where: {
       id,
       userId: user.id,
@@ -133,31 +135,39 @@ export async function updateTransaction(id, data) {
 
     if (!user) throw new Error("User not found");
 
-    // Get original transaction to calculate balance change
-    const originalTransaction = await db.transaction.findUnique({
+    const parsedAmount = Number(data.amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      throw new Error("Amount must be a positive number");
+    }
+
+    const originalTransaction = await db.transaction.findFirst({
       where: {
         id,
         userId: user.id,
-      },
-      include: {
-        account: true,
       },
     });
 
     if (!originalTransaction) throw new Error("Transaction not found");
 
-    // Calculate balance changes
+    const targetAccount = await db.account.findFirst({
+      where: {
+        id: data.accountId,
+        userId: user.id,
+      },
+    });
+
+    if (!targetAccount) throw new Error("Account not found");
+
     const oldBalanceChange =
       originalTransaction.type === "EXPENSE"
         ? -originalTransaction.amount.toNumber()
         : originalTransaction.amount.toNumber();
 
     const newBalanceChange =
-      data.type === "EXPENSE" ? -data.amount : data.amount;
+      data.type === "EXPENSE" ? -parsedAmount : parsedAmount;
 
-    const netBalanceChange = newBalanceChange - oldBalanceChange;
+    const movedAccounts = originalTransaction.accountId !== data.accountId;
 
-    // Update transaction and account balance in a transaction
     const transaction = await db.$transaction(async (tx) => {
       const updated = await tx.transaction.update({
         where: {
@@ -166,6 +176,7 @@ export async function updateTransaction(id, data) {
         },
         data: {
           ...data,
+          amount: parsedAmount,
           nextRecurringDate:
             data.isRecurring && data.recurringInterval
               ? calculateNextRecurringDate(data.date, data.recurringInterval)
@@ -173,21 +184,31 @@ export async function updateTransaction(id, data) {
         },
       });
 
-      // Update account balance
-      await tx.account.update({
-        where: { id: data.accountId },
-        data: {
-          balance: {
-            increment: netBalanceChange,
-          },
-        },
-      });
+      if (movedAccounts) {
+        // Revert effect on original account, apply effect on target account
+        await tx.account.update({
+          where: { id: originalTransaction.accountId },
+          data: { balance: { increment: -oldBalanceChange } },
+        });
+        await tx.account.update({
+          where: { id: data.accountId },
+          data: { balance: { increment: newBalanceChange } },
+        });
+      } else {
+        await tx.account.update({
+          where: { id: data.accountId },
+          data: { balance: { increment: newBalanceChange - oldBalanceChange } },
+        });
+      }
 
       return updated;
     });
 
     revalidatePath("/dashboard");
     revalidatePath(`/account/${data.accountId}`);
+    if (movedAccounts) {
+      revalidatePath(`/account/${originalTransaction.accountId}`);
+    }
 
     return { success: true, data: serializeAmount(transaction) };
   } catch (error) {
@@ -195,7 +216,6 @@ export async function updateTransaction(id, data) {
   }
 }
 
-// Get User Transactions
 export async function getUserTransactions(query = {}) {
   try {
     const { userId } = await auth();
@@ -228,10 +248,32 @@ export async function getUserTransactions(query = {}) {
   }
 }
 
-// Scan Receipt
+// Scan Receipt with auth, rate limiting, and safe parsing
 export async function scanReceipt(file) {
   try {
-    const model = genAI.getGenerativeModel({ 
+    const { userId } = await auth();
+    if (!userId) throw new Error("Please sign in to scan receipts");
+
+    if (process.env.NODE_ENV === "production") {
+      const req = await request();
+      const decision = await aj.protect(req, {
+        userId,
+        requested: 1,
+      });
+
+      if (decision.isDenied()) {
+        if (decision.reason.isRateLimit()) {
+          throw new Error("Too many scans right now. Try again in a bit.");
+        }
+        throw new Error("Request blocked");
+      }
+    }
+
+    if (!file || typeof file.arrayBuffer !== "function") {
+      throw new Error("Please choose a receipt image first");
+    }
+
+    const model = genAI.getGenerativeModel({
       model: "gemini-3.1-flash",
       generationConfig: {
         responseMimeType: "application/json",
@@ -242,15 +284,13 @@ export async function scanReceipt(file) {
             date: { type: "STRING" },
             description: { type: "STRING" },
             merchantName: { type: "STRING" },
-            category: { type: "STRING" }
-          }
-        }
-      }
+            category: { type: "STRING" },
+          },
+        },
+      },
     });
 
-    // Convert File to ArrayBuffer
     const arrayBuffer = await file.arrayBuffer();
-    // Convert ArrayBuffer to Base64
     const base64String = Buffer.from(arrayBuffer).toString("base64");
 
     const prompt = `
@@ -259,8 +299,8 @@ export async function scanReceipt(file) {
       - Date (in ISO format)
       - Description or items purchased (brief summary)
       - Merchant/store name
-      - Suggested category (one of: housing,transportation,groceries,utilities,entertainment,food,shopping,healthcare,education,personal,travel,insurance,gifts,bills,other-expense )
-      
+      - Suggested category (one of: housing,transportation,groceries,utilities,entertainment,food,shopping,healthcare,education,personal,travel,insurance,gifts,bills,other-expense)
+
       Only respond with valid JSON in this exact format:
       {
         "amount": number,
@@ -270,7 +310,7 @@ export async function scanReceipt(file) {
         "category": "string"
       }
 
-      If its not a recipt, return an empty object
+      If it is not a receipt, return an empty object {}.
     `;
 
     const result = await model.generateContent([
@@ -283,29 +323,30 @@ export async function scanReceipt(file) {
       prompt,
     ]);
 
-    const response = await result.response;
-    const text = response.text();
+    const text = result.response.text();
+    const data = JSON.parse(text);
 
-    try {
-      const data = JSON.parse(text);
-      return {
-        amount: parseFloat(data.amount),
-        date: new Date(data.date),
-        description: data.description,
-        category: data.category,
-        merchantName: data.merchantName,
-      };
-    } catch (parseError) {
-      console.error("Error parsing JSON response:", parseError);
-      throw new Error("Invalid response format from Gemini");
+    const amount = parseFloat(data.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new Error("No valid receipt total found. Try a clearer photo.");
     }
+
+    const parsedDate = data.date ? new Date(data.date) : new Date();
+    const validDate = isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
+
+    return {
+      amount,
+      date: validDate,
+      description: data.description || data.merchantName || "",
+      category: data.category || "other-expense",
+      merchantName: data.merchantName || "",
+    };
   } catch (error) {
     console.error("Error scanning receipt:", error);
-    throw new Error("Failed to scan receipt");
+    throw new Error(error.message || "Failed to scan receipt");
   }
 }
 
-// Helper function to calculate next recurring date
 function calculateNextRecurringDate(startDate, interval) {
   const date = new Date(startDate);
 

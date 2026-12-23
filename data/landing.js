@@ -4,61 +4,44 @@ import {
   PieChart,
   CreditCard,
   Globe,
-  Zap,
+  RefreshCw,
 } from "lucide-react";
 
-// Stats Data
-export const statsData = [
-  {
-    value: "50K+",
-    label: "Active Users",
-  },
-  {
-    value: "$2B+",
-    label: "Transactions Tracked",
-  },
-  {
-    value: "99.9%",
-    label: "Uptime",
-  },
-  {
-    value: "4.9/5",
-    label: "User Rating",
-  },
-];
-
-// Features Data
 export const featuresData = [
   {
-    icon: <BarChart3 className="h-8 w-8 text-blue-600" aria-hidden="true" />,
-    title: "Advanced Analytics",
+    icon: <CreditCard className="h-5 w-5" aria-hidden="true" />,
+    title: "All accounts together",
     description:
-      "Get detailed insights into your spending patterns with AI-powered analytics",
+      "Track checking and savings side by side with a combined net balance and fast account filtering.",
   },
   {
-    icon: <Receipt className="h-8 w-8 text-blue-600" aria-hidden="true" />,
-    title: "Smart Receipt Scanner",
+    icon: <PieChart className="h-5 w-5" aria-hidden="true" />,
+    title: "Monthly budget pacing",
     description:
-      "Extract data automatically from receipts using advanced AI technology",
+      "Set a spending cap and see how much you have left for the rest of the month, down to a daily safe amount.",
   },
   {
-    icon: <PieChart className="h-8 w-8 text-blue-600" aria-hidden="true" />,
-    title: "Budget Planning",
-    description: "Create and manage budgets with intelligent recommendations",
+    icon: <Receipt className="h-5 w-5" aria-hidden="true" />,
+    title: "Receipt scanning",
+    description:
+      "Snap or upload a receipt image to fill in the total, date, merchant, and category automatically.",
   },
   {
-    icon: <CreditCard className="h-8 w-8 text-blue-600" aria-hidden="true" />,
-    title: "Multi-Account Support",
-    description: "Manage multiple accounts and credit cards in one place",
+    icon: <RefreshCw className="h-5 w-5" aria-hidden="true" />,
+    title: "Recurring entries",
+    description:
+      "Schedule rent, salaries, and subscriptions once and let background runs log them on time.",
   },
   {
-    icon: <Globe className="h-8 w-8 text-blue-600" aria-hidden="true" />,
-    title: "Multi-Currency",
-    description: "Support for multiple currencies with real-time conversion",
+    icon: <BarChart3 className="h-5 w-5" aria-hidden="true" />,
+    title: "Clear spending trends",
+    description:
+      "Compare income and expenses over six months and break down where money goes by category.",
   },
   {
-    icon: <Zap className="h-8 w-8 text-blue-600" aria-hidden="true" />,
-    title: "Automated Insights",
-    description: "Get automated financial insights and recommendations",
+    icon: <Globe className="h-5 w-5" aria-hidden="true" />,
+    title: "Multi-currency display",
+    description:
+      "Switch smoothly between USD, EUR, GBP, INR, JPY, CAD, and AUD without reloading your workspace.",
   },
 ];

@@ -1,23 +1,16 @@
 "use client";
 
-import { ArrowUpRight, ArrowDownRight, CreditCard, ChevronRight, Loader2 } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
 import { useEffect } from "react";
-import useFetch from "@/hooks/use-fetch";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import Link from "next/link";
+import { ChevronRight, Loader2, Landmark } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import useFetch from "@/hooks/use-fetch";
 import { updateDefaultAccount } from "@/actions/account";
 import { toast } from "sonner";
 import { cn, formatCurrency } from "@/lib/utils";
 
 export function AccountCard({ account, currency }) {
-  const { name, type, balance, id, isDefault } = account;
+  const { name, type, balance, id, isDefault, _count } = account;
 
   const {
     loading: updateDefaultLoading,
@@ -28,60 +21,59 @@ export function AccountCard({ account, currency }) {
 
   const handleDefaultChange = async () => {
     if (isDefault) {
-      toast.warning("You need at least 1 default account");
+      toast.warning("Keep at least one primary account");
       return;
     }
-
     await updateDefaultFn(id);
   };
 
   useEffect(() => {
     if (updatedAccount?.success) {
-      toast.success("Default account updated successfully");
+      toast.success(`${name} is now your primary account`);
     }
-  }, [updatedAccount]);
+  }, [updatedAccount, name]);
 
   useEffect(() => {
     if (error) {
-      toast.error(error.message || "Failed to update default account");
+      toast.error(error.message || "Could not update primary account");
     }
   }, [error]);
 
+  const txCount = _count?.transactions ?? 0;
+
   return (
-    <Card className={cn(
-      "group relative overflow-hidden transition-all duration-300 hover:shadow-2xl hover:shadow-primary/10 border-border/50",
-      isDefault ? "bg-gradient-to-br from-card to-primary/5 border-primary/30" : "bg-card/50"
-    )}>
-      {/* Loading Overlay */}
+    <article
+      className={cn(
+        "surface-card group relative p-5 flex flex-col justify-between gap-5 transition-colors hover:border-primary/40",
+        isDefault && "border-primary/40 bg-accent/25"
+      )}
+    >
       {updateDefaultLoading && (
         <div
           role="status"
-          aria-label="Updating default account"
-          className="absolute inset-0 z-20 bg-background/40 backdrop-blur-[1px] flex items-center justify-center"
+          aria-label="Updating primary account"
+          className="absolute inset-0 z-20 rounded-2xl bg-background/60 backdrop-blur-[1px] flex items-center justify-center"
         >
-          <Loader2 className="w-6 h-6 animate-spin text-primary" aria-hidden="true" />
+          <Loader2 className="w-5 h-5 animate-spin text-primary" aria-hidden="true" />
         </div>
       )}
 
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+      <div className="flex items-start justify-between gap-3">
         <Link
           href={`/account/${id}`}
-          className="space-y-1 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex items-center gap-3 min-w-0 rounded-lg"
         >
-          <CardTitle className="text-sm font-semibold tracking-wide uppercase text-muted-foreground group-hover:text-primary transition-colors">
-            {name}
-          </CardTitle>
-          <div className="flex items-center gap-2">
-            <div
-              aria-hidden="true"
-              className={cn(
-                "w-2 h-2 rounded-full motion-safe:animate-pulse",
-                isDefault ? "bg-emerald-500" : "bg-zinc-600"
-              )}
-            />
-            <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-tighter">
-              {isDefault ? "Primary Account" : "Secondary"}
-            </span>
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-background border border-border text-primary">
+            <Landmark className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-foreground truncate group-hover:text-primary transition-colors">
+              {name}
+            </h3>
+            <p className="text-xs text-muted-foreground capitalize">
+              {type.toLowerCase()}
+              {isDefault ? " · Primary" : ""}
+            </p>
           </div>
         </Link>
 
@@ -89,42 +81,28 @@ export function AccountCard({ account, currency }) {
           checked={isDefault}
           onCheckedChange={handleDefaultChange}
           disabled={updateDefaultLoading}
-          aria-label={`Set ${name} as default account`}
-          className="data-[state=checked]:bg-primary"
+          aria-label={`Set ${name} as primary account`}
         />
-      </CardHeader>
+      </div>
 
       <Link
         href={`/account/${id}`}
-        aria-label={`View ${name} account details`}
-        className="block rounded-b-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        aria-label={`Open ${name} account ledger`}
+        className="flex items-end justify-between gap-3 pt-2 border-t border-border/60 rounded-b-lg"
       >
-        <CardContent className="pb-6">
-          <div className="flex items-baseline gap-1">
-            <span className="text-3xl font-bold tracking-tight">
-              {formatCurrency(parseFloat(balance), currency)}
-            </span>
-          </div>
-          <p className="text-xs font-medium text-muted-foreground mt-1 flex items-center gap-1">
-            <CreditCard className="w-3 h-3" aria-hidden="true" />
-            {type.charAt(0) + type.slice(1).toLowerCase()}
+        <div>
+          <p className="text-2xl font-semibold tracking-tight tabular-nums text-foreground">
+            {formatCurrency(parseFloat(balance), currency)}
           </p>
-        </CardContent>
-
-        <CardFooter className="flex justify-between items-center border-t border-border/40 pt-4 bg-muted/5 transition-colors group-hover:bg-muted/10">
-          <div className="flex gap-4">
-            <div className="flex items-center text-[11px] font-medium text-emerald-500">
-              <ArrowUpRight className="mr-1 h-3 w-3" aria-hidden="true" />
-              IN
-            </div>
-            <div className="flex items-center text-[11px] font-medium text-rose-500">
-              <ArrowDownRight className="mr-1 h-3 w-3" aria-hidden="true" />
-              OUT
-            </div>
-          </div>
-          <ChevronRight className="w-4 h-4 text-muted-foreground transform transition-transform group-hover:translate-x-1" aria-hidden="true" />
-        </CardFooter>
+          <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+            {txCount} {txCount === 1 ? "entry" : "entries"}
+          </p>
+        </div>
+        <ChevronRight
+          className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+          aria-hidden="true"
+        />
       </Link>
-    </Card>
+    </article>
   );
 }

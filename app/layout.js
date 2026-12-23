@@ -1,32 +1,56 @@
-import { Inter } from "next/font/google";
+import { Plus_Jakarta_Sans, Newsreader } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/header";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 
-const inter = Inter({ subsets: ["latin"] });
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  variable: "--font-serif",
+  display: "swap",
+});
+
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export const metadata = {
   title: {
-    default: "Kuber — AI Finance Platform",
+    default: "Kuber — Personal Finance & Ledger",
     template: "%s | Kuber",
   },
   description:
-    "Track, analyze, and optimize your personal finances with AI-powered insights, receipt scanning, budgets, and multi-currency support.",
+    "Track accounts, monthly budgets, recurring bills, and scanned receipts in one calm, intelligent workspace.",
 };
 
 export default function RootLayout({ children }) {
   return (
-    <ClerkProvider>
-      <html lang="en" suppressHydrationWarning>
+    <ClerkProvider
+      signInFallbackRedirectUrl="/dashboard"
+      signUpFallbackRedirectUrl="/dashboard"
+      afterSignOutUrl="/"
+    >
+      <html
+        lang="en"
+        suppressHydrationWarning
+        className={`${plusJakarta.variable} ${newsreader.variable}`}
+      >
         <head>
           <link rel="icon" href="/logo-sm.png" sizes="any" />
         </head>
-        <body className={`${inter.className} bg-background text-foreground`}>
+        <body className="min-h-screen bg-background text-foreground font-sans antialiased flex flex-col">
           <ThemeProvider
             attribute="class"
-            defaultTheme="dark"
+            defaultTheme="system"
             enableSystem
             disableTransitionOnChange
           >
@@ -37,14 +61,17 @@ export default function RootLayout({ children }) {
               Skip to main content
             </a>
             <Header />
-            <main id="main-content" tabIndex={-1} className="min-h-screen outline-none">
+            <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
               {children}
             </main>
-            <Toaster richColors />
+            <Toaster richColors position="bottom-right" />
 
-            <footer className="border-t border-border py-12">
-              <div className="container mx-auto px-4 text-center text-muted-foreground">
-                <p>Made with 💗 by Prince</p>
+            <footer className="border-t border-border/80 py-8 mt-auto">
+              <div className="container mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-muted-foreground">
+                <p>
+                  <span className="font-serif text-foreground">Kuber</span> — personal finance, kept clear.
+                </p>
+                <p>Built by Prince</p>
               </div>
             </footer>
           </ThemeProvider>

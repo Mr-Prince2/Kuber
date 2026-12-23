@@ -1,8 +1,7 @@
 "use client";
 
 import { useRef, useEffect } from "react";
-import { Camera, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ScanLine, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import useFetch from "@/hooks/use-fetch";
 import { scanReceipt } from "@/actions/transaction";
@@ -18,7 +17,7 @@ export function ReceiptScanner({ onScanComplete }) {
 
   const handleReceiptScan = async (file) => {
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("File size should be less than 5MB");
+      toast.error("Choose an image smaller than 5 MB");
       return;
     }
 
@@ -28,12 +27,12 @@ export function ReceiptScanner({ onScanComplete }) {
   useEffect(() => {
     if (scannedData && !scanReceiptLoading) {
       onScanComplete(scannedData);
-      toast.success("Receipt scanned successfully");
+      toast.success("Receipt details filled in");
     }
   }, [scanReceiptLoading, scannedData]);
 
   return (
-    <div className="flex items-center gap-4">
+    <div>
       <input
         type="file"
         ref={fileInputRef}
@@ -46,26 +45,29 @@ export function ReceiptScanner({ onScanComplete }) {
           if (file) handleReceiptScan(file);
         }}
       />
-      <Button
+      <button
         type="button"
-        variant="outline"
-        className="w-full h-10 bg-gradient-to-br from-orange-500 via-pink-500 to-purple-500 animate-gradient hover:opacity-90 transition-opacity text-white hover:text-white"
         onClick={() => fileInputRef.current?.click()}
         disabled={scanReceiptLoading}
         aria-busy={scanReceiptLoading}
+        className="w-full rounded-xl border border-dashed border-primary/40 bg-accent/35 hover:bg-accent/60 transition-colors px-4 py-4 flex items-center justify-center gap-3 text-left disabled:opacity-60"
       >
-        {scanReceiptLoading ? (
-          <>
-            <Loader2 className="mr-2 animate-spin" aria-hidden="true" />
-            <span>Scanning Receipt...</span>
-          </>
-        ) : (
-          <>
-            <Camera className="mr-2" aria-hidden="true" />
-            <span>Scan Receipt with AI</span>
-          </>
-        )}
-      </Button>
+        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          {scanReceiptLoading ? (
+            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+          ) : (
+            <ScanLine className="h-5 w-5" aria-hidden="true" />
+          )}
+        </span>
+        <div>
+          <p className="text-sm font-medium text-foreground">
+            {scanReceiptLoading ? "Reading receipt..." : "Scan a receipt"}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Upload a photo (up to 5 MB) to auto-fill amount, date, and category
+          </p>
+        </div>
+      </button>
     </div>
   );
 }
